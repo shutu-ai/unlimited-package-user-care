@@ -1,19 +1,21 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted } from 'vue'
 import { useDashboardStore } from './stores/dashboard'
-import { PACK_LABELS } from './domain/types'
 import KpiRow from './components/KpiRow.vue'
 import MapPanel from './components/MapPanel.vue'
 import DashboardCharts from './components/DashboardCharts.vue'
 import IconMark from './components/IconMark.vue'
 
 const store = useDashboardStore()
+// Hide the empty dashboard during the first payload; later refreshes stay in place.
+const initialLoading = computed(() => store.loading && !store.lastRefresh)
 let timer: number | undefined
-const timeText = computed(() => store.demoNow.toISOString().slice(11, 19))
-const dateText = computed(() => new Date(`${store.demoNow.toISOString().slice(0, 10)}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric', timeZone: 'UTC', weekday: 'short' }))
+// The dashboard clock follows EAT (Africa/Addis_Ababa) so the displayed
+// refresh time matches the data timezone instead of browser/UTC time.
+const eatDateTime = new Intl.DateTimeFormat('en-US', { timeZone: 'Africa/Addis_Ababa', month: 'short', day: '2-digit', year: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
+const timeText = computed(() => eatDateTime.format(store.demoNow).slice(-8))
+const dateText = computed(() => eatDateTime.format(store.demoNow).slice(0, -9))
 const filterTags = computed(() => [
-  ...(store.filter.selectedPackType ? [{ key: 'pack', label: `PACK: ${PACK_LABELS[store.filter.selectedPackType]}` }] : []),
-  ...(store.filter.selectedArea ? [{ key: 'area', label: `Area: ${store.filter.selectedArea}` }] : []),
   ...(store.filter.selectedRegion ? [{ key: 'region', label: `Region: ${store.filter.selectedRegion}` }] : []),
   ...(store.filter.selectedDate ? [{ key: 'date', label: `Date: ${store.filter.selectedDate}` }] : []),
 ])
@@ -23,12 +25,18 @@ function removeFilter(key: string) {
   if (key === 'region') store.setRegion(null)
   if (key === 'date') store.filter.selectedDate = null
 }
-function onPack(pack: typeof store.filter.selectedPackType) { store.setPack(pack) }
-onMounted(() => { timer = window.setInterval(() => { if (store.autoRefresh) store.refresh() }, 10_000) })
+onMounted(() => { timer = window.setInterval(() => { if (store.autoRefresh) store.refresh() }, 60_000) })
 onBeforeUnmount(() => { if (timer) window.clearInterval(timer) })
 </script>
 <template>
   <main class="dashboard-shell">
+    <div v-if="initialLoading" class="dashboard-loading" role="status" aria-live="polite">
+      <div class="dashboard-loading__card">
+        <span class="dashboard-loading__ring" aria-hidden="true"></span>
+        <p>Loading dashboard</p>
+        <small>Preparing metrics and map data</small>
+      </div>
+    </div>
     <header class="topbar">
       <div class="brand"><div class="brand-icon"><IconMark name="tower" /></div><div><span>TELECOM OPERATIONS</span><small>NETWORK&nbsp; · &nbsp;SERVICE&nbsp; · &nbsp;CUSTOMER</small></div></div>
       <div class="title-wrap">
@@ -41,8 +49,8 @@ onBeforeUnmount(() => { if (timer) window.clearInterval(timer) })
       <div class="refresh-meta"><IconMark name="clock" /><div class="refresh-stack"><span>Last refresh <b>{{ timeText }}</b></span><div class="refresh-subline"><small>{{ dateText }}</small></div></div></div>
     </header>
     <div class="kpi-stack">
-      <KpiRow mode="today" title="Today" :counts="store.selectedSummary" :selected-pack="store.filter.selectedPackType" @pack="onPack" />
-      <KpiRow mode="recent" title="New Limited" :counts="store.liveSummary" :selected-pack="store.filter.selectedPackType" @pack="onPack" />
+      <KpiRow mode="today" title="Today" :counts="store.selectedSummary" :selected-pack="store.todaySelectedPack" @pack="store.setTodayPack" />
+      <KpiRow mode="recent" title="New Limited" :counts="store.liveSummary" :selected-pack="store.liveSelectedPack" @pack="store.setLivePack" />
     </div>
     <section v-if="filterTags.length || store.filter.selectedDate" class="active-filters" aria-label="Active filters">
       <span v-if="store.filter.selectedDate" class="viewing-date">Viewing: {{ store.filter.selectedDate }} <button @click="store.filter.selectedDate = null">Back to Today</button></span>

@@ -20,7 +20,16 @@
 @media (max-width:1450px){.topbar{height:66px}.kpi-stack{gap:9px}.workspace{margin-top:5px}}
 @media (max-height:820px) and (min-width:1051px){.topbar{height:60px}.kpi-stack{gap:8px}.workspace{margin-top:2px}}
 @media (max-width:620px){.kpi-stack{gap:6px}.workspace{margin-top:0}}
+.pack-content{column-gap:6px;padding-bottom:10px}
+.pack-legend{display:grid;grid-template-rows:repeat(5,minmax(0,1fr));align-self:stretch;min-height:0;gap:0;padding:2px 0 6px 2px;overflow:hidden}
+.pack-legend button{min-height:0;gap:clamp(4px,.5vw,8px);padding:1px 5px;line-height:1;font-size:clamp(9px,.65vw,11px)}
+.pack-legend b{font-size:clamp(12px,.85vw,15px)}
+.pack-legend small{font-size:clamp(8px,.58vw,10px)}
+.pack-content{align-items:stretch}
+.donut-chart{align-self:stretch;max-width:160px;max-height:160px;transform:none}
+.map-head h2 .map-area-title{color:#69dfff;font-weight:600}
 .map-scale i{width:42px}
+.legend-country,.legend-boundary,.legend-road{width:18px;border-radius:2px}.legend-country{height:2px;background:#9cd5df;box-shadow:0 0 3px rgba(43,159,184,.55)}.legend-boundary{height:1.5px;background:#168db1;opacity:.56}.legend-road{height:1.5px;background:#33a9c2;opacity:.42}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 
 /* Reference lock: keep the live dashboard controls available in state, while
@@ -51,9 +60,15 @@
 
 /* Keep the donut inside the compact PACK Type panel at every desktop width. */
 .donut-chart{width:100%;height:100%;min-width:0;min-height:0;max-width:150px;max-height:150px;aspect-ratio:1;justify-self:center;align-self:center;transform:translateY(-6px)}
-.vector-map{position:absolute;inset:0;z-index:0;background:#031327}
+.vector-map{position:absolute;inset:0;z-index:0;background:#031327;overflow:hidden}
+.vector-map::before,.vector-map::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none}
+.vector-map::before{background:radial-gradient(ellipse at 51% 48%,transparent 38%,rgba(1,10,25,.14) 72%,rgba(0,7,19,.52) 100%),linear-gradient(132deg,rgba(0,13,31,.28),transparent 42%,rgba(0,5,18,.24))}
+.vector-map::after{background:radial-gradient(ellipse at 48% 51%,rgba(11,154,216,.14),transparent 43%),radial-gradient(ellipse at 48% 82%,rgba(0,196,255,.1),transparent 34%);mix-blend-mode:screen}
 .vector-map .maplibregl-canvas{outline:none}
 .vector-map .maplibregl-map{font:inherit}
+.map-label-layer{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden}
+.map-place-label{position:absolute;transform:translate(-50%,-50%);color:#8dbbd1;font-size:10px;line-height:1.15;letter-spacing:.01em;white-space:nowrap;text-shadow:0 1px 4px #03162c}
+.map-place-label--prominent{color:#d1f3ff;font-size:11px;font-weight:600}
 .map-canvas:after{display:none}
 .map-attribution{z-index:4;top:auto;right:9px;left:auto;bottom:7px;color:#7193aa;font-size:8px;opacity:.72;pointer-events:none}
 .map-zoom-control{position:absolute;z-index:6;top:14px;left:14px;display:flex;align-items:center;gap:4px;padding:4px;border:1px solid #0d6590;border-radius:8px;background:rgba(2,19,41,.88);box-shadow:0 6px 16px rgba(0,0,0,.22)}
@@ -61,3 +76,5 @@
 .map-zoom-control button:hover,.map-zoom-control button:focus-visible{background:#0c4269;color:#fff;outline:none}
 .map-zoom-control .map-zoom-value{width:44px;color:#8fd7f5;font-size:10px;font-variant-numeric:tabular-nums}
 @media (max-width:620px){.map-zoom-control{top:10px;left:10px;transform:scale(.9);transform-origin:top left}}
+
+.dashboard-loading{position:fixed;inset:0;z-index:99;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 35%,rgba(4,45,90,.94),rgba(1,10,24,.97));backdrop-filter:blur(6px)}.dashboard-loading__card{display:flex;align-items:center;gap:16px;padding:20px 28px;border:1px solid rgba(22,202,250,.26);border-radius:14px;background:rgba(3,24,52,.86);box-shadow:0 22px 55px rgba(0,0,0,.36)}.dashboard-loading__ring{width:34px;height:34px;border:3px solid rgba(22,202,250,.22);border-top-color:#16cafa;border-radius:50%;animation:dashboard-spin .9s linear infinite}.dashboard-loading__card p{margin:0;font-size:17px;font-weight:650;color:#f0f8ff}.dashboard-loading__card small{display:block;margin-top:5px;color:#9fc3da;font-size:12px}@keyframes dashboard-spin{to{transform:rotate(360deg)}}
