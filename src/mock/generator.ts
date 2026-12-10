@@ -16,14 +16,14 @@ function location(random: () => number) {
 }
 function newUser(random: () => number, day: Date, packType?: PackType): FupUserDetail {
   const loc = location(random), hour = weightedHour(random)
-  return { myday: day.toISOString().slice(0, 10), msisdn: `2010${Math.floor(100000000 + random() * 899999999)}`,
+  return { myday: day.toISOString().slice(0, 10), msisdn: `2519${Math.floor(100000000 + random() * 899999999)}`,
     packType: packType ?? pickPack(random), fupTime: makeTimestamp(day, hour, random), ...loc }
 }
 function newEvent(random: () => number, date: Date, i: number, packType?: PackType, minuteRange?: [number, number]): FupEventDetail {
   const loc = location(random), hour = date.getUTCHours(), d = new Date(date)
   d.setUTCMinutes(Math.floor(random() * 60), Math.floor(random() * 60), 0)
   return { eventId: `FUP-${date.toISOString().slice(0, 10).replaceAll('-', '')}-${String(i).padStart(6, '0')}`,
-    msisdn: `2010${Math.floor(100000000 + random() * 899999999)}`, packType: packType ?? pickPack(random), fupTime: makeTimestamp(d, hour, random, minuteRange), ...loc }
+    msisdn: `2519${Math.floor(100000000 + random() * 899999999)}`, packType: packType ?? pickPack(random), fupTime: makeTimestamp(d, hour, random, minuteRange), ...loc }
 }
 export function createDemoDataset(options: GeneratorOptions = {}): DemoDataset {
   const random = seededRandom(options.seed ?? 20260929), now = new Date(options.now ?? '2026-09-29T11:45:00.000Z')
@@ -54,7 +54,7 @@ export function createDemoDataset(options: GeneratorOptions = {}): DemoDataset {
 
 export function createLiveEvent(random: () => number, now: Date, id: number, packType?: PackType): FupEventDetail {
   const loc = location(random)
-  return { eventId: `LIVE-${now.toISOString().replace(/\D/g, '').slice(0, 14)}-${id}`, msisdn: `2010${Math.floor(100000000 + random() * 899999999)}`,
+  return { eventId: `LIVE-${now.toISOString().replace(/\D/g, '').slice(0, 14)}-${id}`, msisdn: `2519${Math.floor(100000000 + random() * 899999999)}`,
     packType: packType ?? pickPack(random), fupTime: now.toISOString(), ...loc }
 }
 export function minuteTimestamp(day: string, hour: number, minute: number) { return `${day}T${pad(hour)}:${pad(minute)}:00.000Z` }

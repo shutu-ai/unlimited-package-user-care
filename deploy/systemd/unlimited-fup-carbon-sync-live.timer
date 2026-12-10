@@ -1,0 +1,11 @@
+[Unit]
+Description=Refresh Unlimited FUP current 15-minute window every 15 minutes
+
+[Timer]
+OnCalendar=*:0/15
+AccuracySec=10s
+Persistent=false
+Unit=unlimited-fup-carbon-sync-live.service
+
+[Install]
+WantedBy=timers.target

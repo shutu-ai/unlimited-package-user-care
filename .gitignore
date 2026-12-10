@@ -5,3 +5,11 @@ dist/
 *.log
 .agents/
 .codegraph/
+.gocache/
+.gopath/
+.map-build/
+.docx-deps/
+.demo-artifacts/
+.skill_workshop/
+demo dist/
+__pycache__/

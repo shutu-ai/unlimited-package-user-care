@@ -1,0 +1,18 @@
+[Unit]
+Description=Refresh Unlimited FUP current 15-minute window from Carbon
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+WorkingDirectory=/opt/unlimited-fup-carbon-sync
+EnvironmentFile=-/etc/unlimited-fup-carbon-sync.env
+Environment="LD_LIBRARY_PATH=/opt/gde/python/python-3.11.4/lib:/usr/lib64"
+ExecStart=/opt/unlimited-fup-carbon-sync/venv/bin/python -m etl.sync --config /etc/unlimited-fup-carbon-sync.json --live-15min
+TimeoutStartSec=960
+UMask=0077
+PrivateTmp=true
+NoNewPrivileges=false
+

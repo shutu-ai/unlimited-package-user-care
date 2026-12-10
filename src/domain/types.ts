@@ -18,7 +18,7 @@ export interface DailyFupSummary extends PackCounts { myday: string }
 export interface Fup15MinSummary extends PackCounts { windowStart: string; windowEnd: string }
 export interface FupUserDetail {
   myday: string; msisdn: string; packType: PackType; fupTime: string; homeCell: string
-  area: string; region: string; lon: number; lat: number
+  area: string; region: string; lon: number | null; lat: number | null
 }
 export interface FupEventDetail extends Omit<FupUserDetail, 'myday'> { eventId: string }
 export interface DemoDataset {

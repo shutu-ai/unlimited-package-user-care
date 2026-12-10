@@ -1,0 +1,9 @@
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+LD_LIBRARY_PATH=/opt/gde/python/python-3.11.4/lib:/usr/lib64
+
+# Accumulate today's rolling Carbon rows every 15 minutes.
+*/15 * * * * root cd /opt/unlimited-fup-carbon-sync && ./venv/bin/python -m etl.sync --config /etc/unlimited-fup-carbon-sync.json --live-15min >> /opt/unlimited-fup-carbon-sync/logs/live.log 2>&1
+
+# Authoritative rebuild of yesterday after the Carbon day closes.
+30 3 * * * root cd /opt/unlimited-fup-carbon-sync && ./venv/bin/python -m etl.sync --config /etc/unlimited-fup-carbon-sync.json --date $(date +\%F -d yesterday) >> /opt/unlimited-fup-carbon-sync/logs/daily.log 2>&1

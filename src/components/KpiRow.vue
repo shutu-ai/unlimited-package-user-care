@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { PackCounts, PackType } from '../domain/types'
 import IconMark from './IconMark.vue'
-const props = defineProps<{ mode: 'today' | 'recent'; title: string; counts: PackCounts; selectedPack: PackType | null }>()
+const props = defineProps<{ mode: 'today' | 'recent'; title: string; counts: PackCounts; selectedPack?: PackType | null }>()
 const emit = defineEmits<{ pack: [value: PackType | null] }>()
 const metrics = [
   { key: 'total', label: 'Total', pack: null, icon: 'users' },

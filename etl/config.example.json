@@ -1,0 +1,29 @@
+{
+  "carbon": {
+    "fiber_config": "/opt/client/Fiber/conf/fiber.xml",
+    "fiber_home": "/opt/client/Fiber",
+    "bridge_jar": "/opt/unlimited-fup-carbon-sync/vendor/carbon/CarbonJdbcRunner.jar",
+    "java_bin": "/opt/client/JDK/jdk1.8.0_372/bin/java",
+    "env_script": "/opt/client/bigdata_env",
+    "connection_name": "QueueXDRShare",
+    "query_timeout_seconds": 900,
+    "max_rows": 100000
+  },
+  "postgres": {
+    "host": "127.0.0.1",
+    "port": 5432,
+    "user": "dashboard",
+    "password": "",
+    "database": "unlimited_package_user_care",
+    "connect_timeout_seconds": 10,
+    "statement_timeout_ms": 600000,
+    "sslmode": "prefer",
+    "application_name": "unlimited-fup-carbon-sync"
+  },
+  "sync": {
+    "lookback_days": 1,
+    "state_dir": "/var/lib/unlimited-fup-carbon-sync",
+    "lock_file": "/var/lib/unlimited-fup-carbon-sync/sync.lock",
+    "source_state_file": "/var/lib/unlimited-fup-carbon-sync/fup-source-state.json"
+  }
+}

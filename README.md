@@ -28,4 +28,4 @@ Production build: `npm run build` · Domain checks: `npm test`
 - `src/components/`: reusable KPI rows, ECharts wrapper, interactive map panel and charts.
 - `src/styles.css`: responsive dark operations-center design system.
 
-The generated dataset contains 30 daily summaries, 288 fixed 15-minute summaries, about 6,200 FUP user rows and about 3,300 FUP event rows. MSISDN values are synthetic. The map uses a local Greater Cairo PMTiles vector basemap rendered by MapLibre; it does not request map tiles at runtime. Basemap data is derived from OpenStreetMap and requires attribution.
+The generated dataset contains 30 daily summaries, 288 fixed 15-minute summaries, about 6,200 FUP user rows and about 3,300 FUP event rows. MSISDN values are synthetic. The map uses a local Egypt-wide PMTiles vector basemap rendered by MapLibre plus a local Natural Earth country-outline vector layer; it does not request map tiles at runtime. Basemap data is derived from OpenStreetMap and Natural Earth and requires attribution.
