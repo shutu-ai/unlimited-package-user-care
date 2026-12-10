@@ -5,6 +5,8 @@ import { Protocol } from 'pmtiles'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { useDashboardStore } from '../stores/dashboard'
 import { PACK_LABELS, type PackType } from '../domain/types'
+import { animationEnabled, animationLevel } from '../animation/config'
+import type { FupEventDetail } from '../domain/types'
 
 const pmtilesProtocol = new Protocol()
 let pmtilesProtocolRegistered = false
@@ -97,6 +99,59 @@ const eventGeoJson = () => ({
 })
 
 let initialFitDone = false
+let lastAnimatedEventId = -1
+const displayedEventIds = new Set<string>()
+const transientMarkers: maplibregl.Marker[] = []
+const transientTimers = new Set<number>()
+
+function removeTransientMarker(marker: maplibregl.Marker) {
+  marker.remove()
+  const index = transientMarkers.indexOf(marker)
+  if (index >= 0) transientMarkers.splice(index, 1)
+}
+
+function clearTransientAnimations() {
+  for (const timer of transientTimers) window.clearTimeout(timer)
+  transientTimers.clear()
+  while (transientMarkers.length) removeTransientMarker(transientMarkers[0])
+}
+
+function scheduleRemoval(marker: maplibregl.Marker, delay: number) {
+  const timer = window.setTimeout(() => {
+    transientTimers.delete(timer)
+    removeTransientMarker(marker)
+  }, delay)
+  transientTimers.add(timer)
+}
+
+function queueRadarEvents(events: FupEventDetail[]) {
+  const level = animationLevel()
+  const limit = level >= 3 ? 14 : 10
+  const instance = map.value
+  if (!animationEnabled() || level < 2 || !instance) return
+  for (const event of events.filter(row => Number.isFinite(row.lon) && Number.isFinite(row.lat)).slice(-limit)) {
+    const element = document.createElement('div')
+    element.className = `map-radar${level >= 3 ? ' map-radar--presentation' : ''}`
+    element.setAttribute('aria-hidden', 'true')
+    const marker = new maplibregl.Marker({ element, anchor: 'center' }).setLngLat([event.lon as number, event.lat as number]).addTo(instance)
+    transientMarkers.push(marker)
+    scheduleRemoval(marker, 2400)
+  }
+}
+
+function queueFadeEvents(events: FupEventDetail[]) {
+  const instance = map.value
+  if (!animationEnabled() || !instance || !events.length) return
+  for (const event of events.filter(row => Number.isFinite(row.lon) && Number.isFinite(row.lat)).slice(-40)) {
+    const element = document.createElement('div')
+    element.className = 'map-fade-point'
+    element.setAttribute('aria-hidden', 'true')
+    const marker = new maplibregl.Marker({ element, anchor: 'center' }).setLngLat([event.lon as number, event.lat as number]).addTo(instance)
+    transientMarkers.push(marker)
+    scheduleRemoval(marker, 520)
+  }
+}
+
 function syncEventSource() {
   ;(window as unknown as Record<string, unknown>).__dbg = {
     mapPack: mapPack.value,
@@ -111,6 +166,15 @@ function syncEventSource() {
   // false and pack/date updates would silently never reach the dots.
   const source = instance.getSource('business-events') as { setData: (data: unknown) => void } | undefined
   if (source) source.setData(eventGeoJson())
+  const visibleIds = new Set(mapEvents.value.slice(-220).filter(e => Number.isFinite(e.lon) && Number.isFinite(e.lat)).map(e => e.eventId))
+  const event = store.animationEvent
+  if (event && event.id !== lastAnimatedEventId && event.kind === 'DATA_CHANGED') {
+    lastAnimatedEventId = event.id
+    queueRadarEvents(event.changes.added.filter(row => visibleIds.has(row.eventId) && !displayedEventIds.has(row.eventId)))
+    queueFadeEvents(event.changes.removed.filter(row => displayedEventIds.has(row.eventId)))
+  }
+  displayedEventIds.clear()
+  for (const id of visibleIds) displayedEventIds.add(id)
   // The style usually finishes loading before the first API payload arrives,
   // so the camera must be fitted once the data is actually here.
   if (!initialFitDone && mapEvents.value.length > 0) {
@@ -278,11 +342,16 @@ onMounted(() => {
 })
 
 watch([() => store.filteredEvents, mapArea, mapPack], syncEventSource, { deep: true })
+watch(() => store.animationEvent?.id, syncEventSource)
+const handleMapVisibility = () => { if (typeof document !== 'undefined' && document.hidden) clearTransientAnimations() }
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', handleMapVisibility)
 watch(mapPack, v => { store.displayPackType = (v || null) as PackType | null })
 // Row-2 card clicks drive the map too: mirror the selected pack into the local dropdown.
 watch(() => store.liveSelectedPack, v => { mapPack.value = v || '' })
 
 onBeforeUnmount(() => {
+  if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', handleMapVisibility)
+  clearTransientAnimations()
   map.value?.remove()
   map.value = null
 })

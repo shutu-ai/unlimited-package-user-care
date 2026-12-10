@@ -15,7 +15,13 @@ onMounted(() => {
   chart.on('click', params => emit('click', { name: String(params.name ?? ''), dataIndex: params.dataIndex ?? -1, data: params.data }))
   observer = new ResizeObserver(() => chart?.resize()); observer.observe(host.value)
 })
-watch(() => props.option, option => chart?.setOption(option, true), { deep: true })
+let initialOptionApplied = false
+watch(() => props.option, option => {
+  if (!chart) return
+  // Merge keeps series/axes/instances alive; fixed option shapes mean deleted-series drift is not a concern.
+  chart.setOption(option, { notMerge: !initialOptionApplied, lazyUpdate: true })
+  initialOptionApplied = true
+}, { deep: true })
 onBeforeUnmount(() => { observer?.disconnect(); chart?.dispose() })
 </script>
 <template><div ref="host" class="chart-host" role="img" :aria-label="ariaLabel" /></template>

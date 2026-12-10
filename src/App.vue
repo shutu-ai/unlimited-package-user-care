@@ -4,29 +4,28 @@ import { useDashboardStore } from './stores/dashboard'
 import KpiRow from './components/KpiRow.vue'
 import MapPanel from './components/MapPanel.vue'
 import DashboardCharts from './components/DashboardCharts.vue'
+import RefreshStatus from './components/RefreshStatus.vue'
 import IconMark from './components/IconMark.vue'
 
 const store = useDashboardStore()
-// Hide the empty dashboard during the first payload; later refreshes stay in place.
 const initialLoading = computed(() => store.loading && !store.lastRefresh)
 let timer: number | undefined
-// The dashboard clock follows EAT (Africa/Addis_Ababa) so the displayed
-// refresh time matches the data timezone instead of browser/UTC time.
-const eatDateTime = new Intl.DateTimeFormat('en-US', { timeZone: 'Africa/Addis_Ababa', month: 'short', day: '2-digit', year: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
-const timeText = computed(() => eatDateTime.format(store.demoNow).slice(-8))
-const dateText = computed(() => eatDateTime.format(store.demoNow).slice(0, -9))
-const filterTags = computed(() => [
-  ...(store.filter.selectedRegion ? [{ key: 'region', label: `Region: ${store.filter.selectedRegion}` }] : []),
-  ...(store.filter.selectedDate ? [{ key: 'date', label: `Date: ${store.filter.selectedDate}` }] : []),
-])
-function removeFilter(key: string) {
-  if (key === 'pack') store.filter.selectedPackType = null
-  if (key === 'area') store.filter.selectedArea = null
-  if (key === 'region') store.setRegion(null)
-  if (key === 'date') store.filter.selectedDate = null
+function refreshIfDue() {
+  if (Date.now() >= store.nextRefreshAt && store.autoRefresh && !store.loading) void store.refresh()
 }
-onMounted(() => { timer = window.setInterval(() => { if (store.autoRefresh) store.refresh() }, 60_000) })
-onBeforeUnmount(() => { if (timer) window.clearInterval(timer) })
+function handleVisibility() {
+  if (document.hidden) return
+  // Catch up immediately, but never replay animations queued while hidden.
+  if (store.autoRefresh && !store.loading && (!store.lastApiAt || Date.now() - store.lastApiAt.getTime() > 20_000)) void store.refresh()
+}
+onMounted(() => {
+  timer = window.setInterval(refreshIfDue, 1000)
+  document.addEventListener('visibilitychange', handleVisibility)
+})
+onBeforeUnmount(() => {
+  window.clearInterval(timer)
+  document.removeEventListener('visibilitychange', handleVisibility)
+})
 </script>
 <template>
   <main class="dashboard-shell">
@@ -46,16 +45,16 @@ onBeforeUnmount(() => { if (timer) window.clearInterval(timer) })
         </svg>
         <h1>Unlimited Package User Care</h1>
       </div>
-      <div class="refresh-meta"><IconMark name="clock" /><div class="refresh-stack"><span>Last refresh <b>{{ timeText }}</b></span><div class="refresh-subline"><small>{{ dateText }}</small></div></div></div>
+      <RefreshStatus />
     </header>
     <div class="kpi-stack">
       <KpiRow mode="today" title="Today" :counts="store.selectedSummary" :selected-pack="store.todaySelectedPack" @pack="store.setTodayPack" />
       <KpiRow mode="recent" title="New Limited" :counts="store.liveSummary" :selected-pack="store.liveSelectedPack" @pack="store.setLivePack" />
     </div>
-    <section v-if="filterTags.length || store.filter.selectedDate" class="active-filters" aria-label="Active filters">
+    <section v-if="store.filter.selectedRegion || store.filter.selectedDate" class="active-filters" aria-label="Active filters">
       <span v-if="store.filter.selectedDate" class="viewing-date">Viewing: {{ store.filter.selectedDate }} <button @click="store.filter.selectedDate = null">Back to Today</button></span>
-      <button v-for="tag in filterTags" :key="tag.key" class="filter-tag" @click="removeFilter(tag.key)">{{ tag.label }}<span>×</span></button>
-      <button v-if="filterTags.length" class="clear-filters" @click="store.clearFilters()">Clear All</button>
+      <button v-if="store.filter.selectedRegion" class="filter-tag" @click="store.setRegion(null)">Region: {{ store.filter.selectedRegion }}<span>×</span></button>
+      <button class="clear-filters" @click="store.clearFilters()">Clear All</button>
     </section>
     <div class="workspace"><MapPanel /><DashboardCharts /></div>
   </main>

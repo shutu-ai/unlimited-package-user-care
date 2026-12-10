@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dynamic NOC Dashboard Acceptance Report</title>
+<style>
+:root{color-scheme:dark;font-family:Segoe UI,Arial,sans-serif;background:#02102a;color:#e8f6ff}
+body{margin:0;background:radial-gradient(circle at 50% -10%,#08345e,#02102a 70%);line-height:1.55}
+main{max-width:1240px;margin:auto;padding:42px 24px 72px}
+h1,h2{color:#77e8ff;letter-spacing:.02em}h1{font-size:37px;margin:0 0 6px}h2{margin-top:38px;border-bottom:1px solid #175c83;padding-bottom:8px}
+.sub{color:#93bed6;margin:0 0 28px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.card,table,pre,img{background:rgba(4,25,52,.9);border:1px solid #126a94;border-radius:12px}
+.card{padding:16px;box-shadow:0 12px 35px #0003}.card b{color:#8ceaff}.card small{display:block;color:#9cbdd2;margin-top:5px}
+table{width:100%;border-collapse:collapse;overflow:hidden}th,td{padding:9px 11px;border-bottom:1px solid #0e4a69;text-align:left;font-size:14px}th{background:#062344;color:#9fe6ff}
+.pass{color:#55f0a8;font-weight:700}.partial{color:#ffd257;font-weight:700}.notrun{color:#9db2c3;font-weight:700}.fail{color:#ff738a;font-weight:700}
+pre{padding:14px;color:#c9f4ff;white-space:pre-wrap}img{width:100%;height:auto;margin:8px 0}ul{padding-left:20px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+footer{margin-top:45px;color:#7e9cb2;font-size:13px}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+</style>
+</head><body><main>
+<h1>Dynamic NOC Dashboard</h1>
+<p class="sub">Live-data animation acceptance · branch <code>dynamic-noc-live-animation</code> · synthetic browser fixtures only · 2026-12-10</p>
+<section class="cards"><div class="card"><b>Core animations</b><small>KPI scroll, radar, fade, ECharts merge updates, refresh state</small></div><div class="card"><b>Data integrity</b><small>Full payload eventId diff; Pinia stays authoritative</small></div><div class="card"><b>Dependencies</b><small>0 new production packages</small></div><div class="card"><b>Production build</b><small>PASS · Vue TypeScript + Vite</small></div></section>
+<h2>Objective and result</h2><p>The dashboard now separates real business change from filtered display changes. KPI values interpolate between exact prior and next values, charts retain one ECharts instance and use merge updates, new map events get bounded temporary radar overlays, removed events fade, and the status area distinguishes Last Sync, Data As Of and Next Refresh. Unchanged refreshes stay quiet.</p>
+<pre>Final tests: 10/10 unit tests PASS
+Final build: PASS
+Final bundle: 2,217.64 KB minified / 681.32 KB gzip
+Accelerated stability: 1,000 mock refreshes, 0 console errors, 60 FPS
+Real 24-hour run: NOT_RUN</pre>
+<h2>Visual evidence</h2><div class="grid2"><div><img src="evidence/baseline-1920x1080.png" alt="Baseline dashboard before animation work"><small>Before: baseline rendering with local synthetic fixture.</small></div><div><img src="evidence/change-2560x1440.png" alt="Dashboard after data change at 2560x1440"><small>After: change chips, current-date highlight and four radar overlays.</small></div></div><div class="grid2"><div><img src="evidence/radar-rendered-detail.png" alt="Radar expansion detail"><small>New eventId markers show controlled warm radar expansion.</small></div><div><img src="evidence/event-fade-out.png" alt="Removed event fade transition"><small>Removed eventId markers fade and are removed.</small></div></div>
+<h2>Acceptance gates</h2><table><thead><tr><th>Gate</th><th>Status</th><th>Evidence / limitation</th></tr></thead><tbody>
+<tr><td>BASELINE_GATE</td><td class="pass">PASS</td><td>Clean master baseline; tests/build/browser/FPS captured.</td></tr>
+<tr><td>ARCHITECTURE_PRESERVATION_GATE</td><td class="pass">PASS</td><td>API, ETL, domain calculations, map engine and layout retained.</td></tr>
+<tr><td>DATA_DIFF_GATE</td><td class="pass">PASS</td><td>Stable full-payload eventId diff and classifications.</td></tr>
+<tr><td>DATA_INTEGRITY_GATE</td><td class="pass">PASS</td><td>108-event batch retained all records; animation is display-only.</td></tr>
+<tr><td>KPI_ANIMATION_GATE</td><td class="pass">PASS</td><td>Increase/decrease and exact final values verified.</td></tr>
+<tr><td>ECHARTS_ANIMATION_GATE</td><td class="pass">PASS</td><td>Merge/lazy update, stable colors, exact totals, clicks retained.</td></tr>
+<tr><td>MAP_ANIMATION_GATE</td><td class="pass">PASS</td><td>4-event radar, 2-event fade, batch cap 10, cleanup verified.</td></tr>
+<tr><td>REFRESH_STATE_GATE</td><td class="pass">PASS</td><td>Sync/data/next separated; failure keeps old data.</td></tr>
+<tr><td>ANIMATION_COORDINATION_GATE</td><td class="pass">PASS</td><td>Single refresh event drives KPI, charts, map and status.</td></tr>
+<tr><td>ANIMATION_MODE_GATE</td><td class="pass">PASS</td><td>Standard/Enhanced/Presentation persisted; reduced-motion disabled.</td></tr>
+<tr><td>FILTER_INTERACTION_GATE</td><td class="pass">PASS</td><td>Filter did not alert, animate add/remove, or move camera.</td></tr>
+<tr><td>ERROR_RECOVERY_GATE</td><td class="pass">PASS</td><td>503 retained previous data; next success synced exact value.</td></tr>
+<tr><td>PERFORMANCE_GATE</td><td class="partial">PARTIAL</td><td>60 FPS and bundle measured; production maximum-load not benchmarked.</td></tr>
+<tr><td>MEMORY_STABILITY_GATE</td><td class="partial">PARTIAL</td><td>1,000-cycle heap stable; real 24 h trend absent.</td></tr>
+<tr><td>ACCESSIBILITY_GATE</td><td class="pass">PASS</td><td>Reduced-motion produced exact totals and zero radar.</td></tr>
+<tr><td>VISUAL_QUALITY_GATE</td><td class="pass">PASS</td><td>1920/2560/3840/1440 captures inspected; no layout break found.</td></tr>
+<tr><td>BROWSER_E2E_GATE</td><td class="partial">PARTIAL</td><td>Core rows passed; rolling-window-only and rank-swap browser rows remain.</td></tr>
+<tr><td>REGRESSION_GATE</td><td class="pass">PASS</td><td>Original domain tests and production build pass.</td></tr>
+<tr><td>CODE_CLEANUP_GATE</td><td class="pass">PASS</td><td>Temporary scripts/probes removed; no demo data path shipped.</td></tr>
+<tr><td>PRODUCTION_BUILD_GATE</td><td class="pass">PASS</td><td>vue-tsc and Vite completed successfully.</td></tr>
+<tr><td>DEMO_EVIDENCE_GATE</td><td class="partial">PARTIAL</td><td>Screenshots/JSON delivered; no MP4/WebM recording.</td></tr>
+<tr><td>DOCUMENTATION_GATE</td><td class="pass">PASS</td><td>Baseline, plan, architecture, tests and performance reports included.</td></tr>
+<tr><td>SECURITY_GATE</td><td class="pass">PASS</td><td>Synthetic MSISDNs only; no credential or production data capture.</td></tr>
+<tr><td>LONG_RUNNING_24H_GATE</td><td class="notrun">NOT_RUN</td><td>Accelerated 1,000-cycle run is not a substitute.</td></tr>
+<tr><td>PR_GATE</td><td class="notrun" id="pr-status">NOT_RUN</td><td id="pr-note">Branch commit not yet pushed at report generation time.</td></tr>
+</tbody></table>
+<h2>Risks and next actions</h2><ul><li>Run the real 24-hour acceptance before calling long-run production readiness complete.</li><li>Exercise a browser rolling-window-only transition and a genuine area-rank swap.</li><li>Validate on target NOC hardware and the deployed build; local browser evidence is not deployment proof.</li><li>Record a short demo video from the synthetic environment if required.</li></ul>
+<pre>MASTER_MERGE=NOT_AUTHORIZED
+PRODUCTION_DEPLOYMENT=NOT_AUTHORIZED
+PRODUCTION_DB_WRITE=0
+ETL_CHANGE=NONE
+FINAL_STATUS=PARTIAL
+NEXT_ACTION=Run 24-hour stability and remaining specialized browser rows.</pre>
+<footer>Synthetic fixture evidence is intentionally labeled; no production subscriber data was used. Master merge and production deployment remain explicitly unauthorized.</footer></main></body></html>

@@ -1,0 +1,118 @@
+{
+  "camera": {
+    "lng": 38.950000000000045,
+    "lat": 9.07953271989713,
+    "zoom": 9.5
+  },
+  "filteredMapCount": 10,
+  "filterChips": 0,
+  "cameraAfterFilters": {
+    "lng": 38.950000000000045,
+    "lat": 9.07953271989713,
+    "zoom": 9.5
+  },
+  "unchanged": {
+    "kind": "DATA_UNCHANGED",
+    "kpi": {
+      "today": [],
+      "recent": []
+    },
+    "added": 0
+  },
+  "unchangedChips": 0,
+  "changed": {
+    "kind": "DATA_CHANGED",
+    "kpi": {
+      "today": [
+        {
+          "key": "total",
+          "from": 315,
+          "to": 320,
+          "delta": 5
+        },
+        {
+          "key": "monthly",
+          "from": 60,
+          "to": 61,
+          "delta": 1
+        },
+        {
+          "key": "weekly",
+          "from": 55,
+          "to": 56,
+          "delta": 1
+        },
+        {
+          "key": "daily",
+          "from": 50,
+          "to": 51,
+          "delta": 1
+        },
+        {
+          "key": "twoHour",
+          "from": 45,
+          "to": 46,
+          "delta": 1
+        },
+        {
+          "key": "hourly",
+          "from": 40,
+          "to": 41,
+          "delta": 1
+        }
+      ],
+      "recent": [
+        {
+          "key": "total",
+          "from": 8,
+          "to": 12,
+          "delta": 4
+        },
+        {
+          "key": "monthly",
+          "from": 2,
+          "to": 3,
+          "delta": 1
+        },
+        {
+          "key": "weekly",
+          "from": 2,
+          "to": 3,
+          "delta": 1
+        },
+        {
+          "key": "twoHour",
+          "from": 1,
+          "to": 2,
+          "delta": 1
+        },
+        {
+          "key": "hourly",
+          "from": 1,
+          "to": 2,
+          "delta": 1
+        }
+      ]
+    },
+    "added": 4
+  },
+  "changedChips": 11,
+  "radarFeatures": 4,
+  "radarAfter": 0,
+  "chartInstanceCount": 3,
+  "selectedMode": "standard",
+  "persistedMode": "standard",
+  "failed": {
+    "kind": "REFRESH_FAILED",
+    "kpi": {
+      "today": [],
+      "recent": []
+    },
+    "added": 0
+  },
+  "failedStatus": "SYNC FAILED\nShowing last successful data",
+  "finalTotal": "320",
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  ]
+}

@@ -3,25 +3,31 @@ import { defineStore } from 'pinia'
 import { aggregate15MinSummary, emptyCounts, addPack, floorTo15Minutes } from '../domain/aggregate'
 import { filterEvents, filterUsers } from '../domain/filter'
 import { fetchDashboard } from '../api'
-import type { DemoDataset } from '../domain/types'
+import { compareDatasets, kpiDeltas } from '../animation/dataDiff'
+import { setAnimationMode, type AnimationMode } from '../animation/config'
+import type { RefreshEvent, RefreshKind } from '../animation/types'
+import type { DemoDataset, PackCounts } from '../domain/types'
 import { PACK_LABELS, type DashboardFilter, type PackType } from '../domain/types'
 
 const initialFilter = (): DashboardFilter => ({ selectedDate: null, selectedPackType: null, selectedArea: null, selectedRegion: null, selected15MinWindow: null })
+const emptyDataset: DemoDataset = { dailySummaries: [], summaries15m: [], users: [], events: [] }
+const countSnapshot = (row: PackCounts): Record<string, number> => ({ ...row })
 
 export const useDashboardStore = defineStore('dashboard', () => {
-  const dataset = ref<DemoDataset>({ dailySummaries: [], summaries15m: [], users: [], events: [] })
+  const dataset = ref<DemoDataset>(emptyDataset)
   const demoNow = ref(new Date())
   const lastRefresh = ref<Date | null>(null)
+  const lastApiAt = ref<Date | null>(null)
+  const nextRefreshAt = ref(Date.now() + 60_000)
   const autoRefresh = ref(true)
   const loading = ref(false)
   const loadError = ref<string | null>(null)
+  const refreshState = ref<RefreshKind>('INITIALIZING' as RefreshKind)
+  const animationEvent = ref<RefreshEvent | null>(null)
+  let refreshId = 0
   const filter = ref<DashboardFilter>(initialFilter())
   const selectedEventId = ref<string | null>(null)
-  // Which row made the current pack selection: it decides WHERE the
-  // selection applies (today row -> trend+area charts, recent row -> map)
-  // and which card shows the golden frame.
   const selectedPackSource = ref<'today' | 'recent' | null>(null)
-  // Golden-frame indicator only: set by the map PACK select; does NOT filter data.
   const displayPackType = ref<PackType | null>(null)
   const todaySelectedPack = computed(() => selectedPackSource.value === 'today' ? filter.value.selectedPackType : null)
   const liveSelectedPack = computed(() => selectedPackSource.value === 'recent' ? filter.value.selectedPackType : (selectedPackSource.value === null ? displayPackType.value : null))
@@ -35,8 +41,6 @@ export const useDashboardStore = defineStore('dashboard', () => {
     const rows = filter.value.selectedDate
       ? dataset.value.events.filter(e => e.fupTime.slice(0, 10) === filter.value.selectedDate)
       : dataset.value.events.filter(e => new Date(e.fupTime) >= floorTo15Minutes(demoNow.value) && new Date(e.fupTime) < new Date(floorTo15Minutes(demoNow.value).getTime() + 15 * 60_000))
-    // Row-2 KPI stays pack-agnostic: only the row-1 selection drives charts,
-    // and the row-2 selection drives only the map.
     const matching = rows.filter(e => (!filter.value.selectedArea || e.area === filter.value.selectedArea)
       && (!filter.value.selectedRegion || e.region === filter.value.selectedRegion))
     return aggregate15MinSummary(filter.value.selectedDate ? new Date(`${filter.value.selectedDate}T${demoNow.value.toISOString().slice(11)}`) : demoNow.value, matching)
@@ -53,8 +57,6 @@ export const useDashboardStore = defineStore('dashboard', () => {
     filterUsers(dataset.value.users, { ...filter.value, selectedPackType: null }).forEach(row => addPack(result, row.packType))
     return result
   })
-  // The today-row pack selection is what the area chart filters by; the
-  // recent-row selection only drives the map.
   const areaPackFilter = computed(() => selectedPackSource.value === 'today' ? filter.value.selectedPackType : null)
   const areaCounts = computed(() => {
     const counts = new Map<string, number>()
@@ -66,8 +68,6 @@ export const useDashboardStore = defineStore('dashboard', () => {
 
   function selectPack(source: 'today' | 'recent', pack: PackType | null) {
     if (pack === null || (selectedPackSource.value === source && filter.value.selectedPackType === pack)) {
-      // Total card, or clicking the selected card again: clear ALL pack
-      // selection state, including the map dropdown mirror.
       filter.value.selectedPackType = null
       selectedPackSource.value = null
       displayPackType.value = null
@@ -83,12 +83,17 @@ export const useDashboardStore = defineStore('dashboard', () => {
   function setDate(date: string) { filter.value.selectedDate = date === demoNow.value.toISOString().slice(0, 10) ? null : date; selectedEventId.value = null }
   function setRegion(region: string | null) { filter.value.selectedRegion = region }
   function clearFilters() { filter.value = initialFilter(); selectedEventId.value = null }
+  function chooseAnimationMode(mode: AnimationMode) { setAnimationMode(mode) }
 
   async function refresh() {
     if (loading.value) return
     loading.value = true
+    const before = dataset.value
+    const beforeToday = countSnapshot(selectedSummary.value)
+    const beforeRecent = countSnapshot(liveSummary.value)
     try {
       const payload = await fetchDashboard()
+      const changes = compareDatasets(before, payload)
       dataset.value = {
         dailySummaries: payload.dailySummaries,
         summaries15m: payload.summaries15m,
@@ -96,27 +101,46 @@ export const useDashboardStore = defineStore('dashboard', () => {
         events: payload.events,
       }
       allAreas.value = payload.areas
-      // Anchor "now" to the latest 15-minute window present in the data
-      // (ETL loads past windows, so wall-clock now runs ahead of the data).
-      // Anchoring on windowStart makes floor15(now) land exactly on that
-      // window, which is what the live view and the map should display.
       const latestEvent = payload.events.reduce((max, e) => e.fupTime > max ? e.fupTime : max, '')
       const latestWindowStart = payload.summaries15m.reduce((max, r) => r.windowStart > max ? r.windowStart : max, '')
       const dataNow = latestWindowStart || latestEvent || payload.generatedAt
       demoNow.value = new Date(dataNow)
-      lastRefresh.value = new Date(dataNow)
+      const apiTime = new Date()
+      lastRefresh.value = apiTime
+      lastApiAt.value = apiTime
+      nextRefreshAt.value = apiTime.getTime() + 60_000
       loadError.value = null
+      refreshState.value = changes.kind
+      refreshId += 1
+      animationEvent.value = {
+        id: refreshId,
+        kind: changes.kind,
+        changes,
+        kpiChanges: {
+          today: kpiDeltas(beforeToday, countSnapshot(selectedSummary.value)),
+          recent: kpiDeltas(beforeRecent, countSnapshot(liveSummary.value)),
+        },
+        occurredAt: apiTime.getTime(),
+      }
     } catch (error) {
       loadError.value = error instanceof Error ? error.message : String(error)
+      refreshState.value = 'REFRESH_FAILED'
+      refreshId += 1
+      animationEvent.value = {
+        id: refreshId, kind: 'REFRESH_FAILED',
+        changes: { ...compareDatasets(before, before), kpiChanges: { today: [], recent: [] } } as RefreshEvent['changes'],
+        kpiChanges: { today: [], recent: [] }, occurredAt: Date.now(),
+      }
+      nextRefreshAt.value = Date.now() + 60_000
     } finally {
       loading.value = false
     }
   }
   void refresh()
 
-  return { dataset, demoNow, lastRefresh, autoRefresh, loading, loadError, filter, selectedEventId, displayPackType, trendDays, areaLimit, allAreas,
+  return { dataset, demoNow, lastRefresh, lastApiAt, nextRefreshAt, autoRefresh, loading, loadError, refreshState, animationEvent, filter, selectedEventId, displayPackType, trendDays, areaLimit, allAreas,
     selectedDate, selectedSummary, liveSummary, filteredUsers, filteredEvents, packCounts, areaCounts, trend, activeFilterCount,
-    todaySelectedPack, liveSelectedPack, selectedPackSource, setTodayPack, setLivePack, setArea, setDate, setRegion, clearFilters, refresh }
+    todaySelectedPack, liveSelectedPack, selectedPackSource, setTodayPack, setLivePack, setArea, setDate, setRegion, clearFilters, refresh, chooseAnimationMode }
 })
 
 export { PACK_LABELS }
