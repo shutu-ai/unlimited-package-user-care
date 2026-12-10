@@ -1,0 +1,10 @@
+{
+  "state": {
+    "kind": "DATA_CHANGED",
+    "added": 4,
+    "recentTotal": 12
+  },
+  "radars": 0,
+  "finalText": "Total\n12\n+4",
+  "errors": []
+}

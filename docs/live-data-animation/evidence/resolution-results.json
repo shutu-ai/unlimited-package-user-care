@@ -1,0 +1,17 @@
+[
+  {
+    "viewport": "2560x1440",
+    "initial": 12,
+    "changed": 16
+  },
+  {
+    "viewport": "3840x2160",
+    "initial": 12,
+    "changed": 16
+  },
+  {
+    "viewport": "1440x900",
+    "initial": 12,
+    "changed": 16
+  }
+]
