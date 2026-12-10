@@ -54,13 +54,13 @@ Real 24-hour run: NOT_RUN</pre>
 <tr><td>DOCUMENTATION_GATE</td><td class="pass">PASS</td><td>Baseline, plan, architecture, tests and performance reports included.</td></tr>
 <tr><td>SECURITY_GATE</td><td class="pass">PASS</td><td>Synthetic MSISDNs only; no credential or production data capture.</td></tr>
 <tr><td>LONG_RUNNING_24H_GATE</td><td class="notrun">NOT_RUN</td><td>Accelerated 1,000-cycle run is not a substitute.</td></tr>
-<tr><td>PR_GATE</td><td class="notrun" id="pr-status">NOT_RUN</td><td id="pr-note">Branch commit not yet pushed at report generation time.</td></tr>
+<tr><td>PR_GATE</td><td class="pass">PASS</td><td><a href="https://github.com/shutu-ai/unlimited-package-user-care/pull/1">Draft PR #1 opened</a>; review and merge remain human-gated.</td></tr>
 </tbody></table>
 <h2>Risks and next actions</h2><ul><li>Run the real 24-hour acceptance before calling long-run production readiness complete.</li><li>Exercise a browser rolling-window-only transition and a genuine area-rank swap.</li><li>Validate on target NOC hardware and the deployed build; local browser evidence is not deployment proof.</li><li>Record a short demo video from the synthetic environment if required.</li></ul>
-<pre>MASTER_MERGE=NOT_AUTHORIZED
+<p>Draft PR: <a href="https://github.com/shutu-ai/unlimited-package-user-care/pull/1">shutu-ai/unlimited-package-user-care#1</a></p><pre>MASTER_MERGE=NOT_AUTHORIZED
 PRODUCTION_DEPLOYMENT=NOT_AUTHORIZED
 PRODUCTION_DB_WRITE=0
 ETL_CHANGE=NONE
 FINAL_STATUS=PARTIAL
-NEXT_ACTION=Run 24-hour stability and remaining specialized browser rows.</pre>
+NEXT_ACTION=Human review, then run 24-hour stability and remaining specialized browser rows.</pre>
 <footer>Synthetic fixture evidence is intentionally labeled; no production subscriber data was used. Master merge and production deployment remain explicitly unauthorized.</footer></main></body></html>
