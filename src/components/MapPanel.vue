@@ -5,7 +5,7 @@ import { Protocol } from 'pmtiles'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { useDashboardStore } from '../stores/dashboard'
 import { PACK_LABELS, type PackType } from '../domain/types'
-import { animationEnabled, animationLevel } from '../animation/config'
+import { animationEnabled, animationLevel, animationMode } from '../animation/config'
 import type { FupEventDetail } from '../domain/types'
 
 const pmtilesProtocol = new Protocol()
@@ -343,6 +343,17 @@ onMounted(() => {
 
 watch([() => store.filteredEvents, mapArea, mapPack], syncEventSource, { deep: true })
 watch(() => store.animationEvent?.id, syncEventSource)
+// Mode changes replay the latest refresh as a display-only effect; data and animation ids stay untouched.
+watch(animationMode, mode => {
+  if (typeof document !== 'undefined' && document.hidden) { clearTransientAnimations(); return }
+  clearTransientAnimations()
+  if (mode === 'standard') return
+  const event = store.animationEvent
+  if (!event || (!event.changes.added.length && !event.changes.removed.length)) return
+  const visibleIds = new Set(mapEvents.value.slice(-220).filter(e => Number.isFinite(e.lon) && Number.isFinite(e.lat)).map(e => e.eventId))
+  queueRadarEvents(event.changes.added.filter(row => visibleIds.has(row.eventId)))
+  queueFadeEvents(event.changes.removed)
+})
 const handleMapVisibility = () => { if (typeof document !== 'undefined' && document.hidden) clearTransientAnimations() }
 if (typeof document !== 'undefined') document.addEventListener('visibilitychange', handleMapVisibility)
 watch(mapPack, v => { store.displayPackType = (v || null) as PackType | null })
