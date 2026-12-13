@@ -131,7 +131,7 @@ function queueModePreview(events: FupEventDetail[], mode: ReturnType<typeof anim
   const limit = level >= 3 ? 10 : level === 2 ? 8 : 4
   const validRows = events.filter(row => Number.isFinite(row.lon) && Number.isFinite(row.lat))
   const step = Math.max(1, Math.ceil(validRows.length / limit))
-  const duration = level >= 3 ? 1500 : level === 2 ? 1200 : 800
+  const duration = level >= 3 ? 3000 : level === 2 ? 2400 : 1000
   for (let index = 0; index < validRows.length && transientMarkers.length < limit * 2; index += step) {
     const event = validRows[index]
     const element = document.createElement('div')

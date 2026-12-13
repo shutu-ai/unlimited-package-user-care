@@ -113,13 +113,14 @@
 @keyframes map-radar-pulse{0%{opacity:.82;transform:scale(.44)}100%{opacity:0;transform:scale(1.8)}}
 @keyframes map-point-fade{0%{opacity:.98;transform:scale(1)}100%{opacity:0;transform:scale(.78)}}
 .map-mode-preview{position:relative;width:0;height:0;pointer-events:none}
-.map-mode-preview::before{content:"";position:absolute;left:-10px;top:-10px;width:20px;height:20px;border:2px solid rgba(86,222,255,.92);border-radius:50%;opacity:0;animation:map-mode-preview-ring 780ms cubic-bezier(.2,.7,.3,1) 1;pointer-events:none}
-.map-mode-preview::after{content:"";position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:rgba(148,238,255,.9);box-shadow:0 0 10px rgba(86,222,255,.72);opacity:0;animation:map-mode-preview-dot 780ms ease-out forwards;pointer-events:none}
-.map-mode-preview--standard::before{border-color:rgba(151,211,231,.72);animation-duration:560ms}
-.map-mode-preview--standard::after{animation-duration:560ms;background:rgba(205,232,241,.72);box-shadow:0 0 7px rgba(151,211,231,.45)}
-.map-mode-preview--presentation::before{left:-14px;top:-14px;width:28px;height:28px;border-width:3px;border-color:rgba(133,240,255,.95);filter:drop-shadow(0 0 12px rgba(86,222,255,.68));animation-duration:1150ms}
-.map-mode-preview--presentation::after{width:10px;height:10px;left:-5px;top:-5px;animation-duration:1150ms;background:rgba(198,247,255,.95)}
-@keyframes map-mode-preview-ring{0%{opacity:.82;transform:scale(.4)}100%{opacity:0;transform:scale(1.9)}}
-@keyframes map-mode-preview-dot{0%{opacity:.95;transform:scale(.5)}55%{opacity:.7;transform:scale(1.15)}100%{opacity:0;transform:scale(.65)}}
+.map-mode-preview::before,.map-mode-preview::after{content:"";position:absolute;left:-10px;top:-10px;width:20px;height:20px;border:2px solid rgba(86,222,255,.9);border-radius:50%;opacity:0;animation:map-mode-preview-ring 950ms cubic-bezier(.2,.7,.3,1) 2;pointer-events:none}
+.map-mode-preview::after{animation-delay:240ms}
+.map-mode-preview--standard::before,.map-mode-preview--standard::after{left:-7px;top:-7px;width:14px;height:14px;border-width:1.5px;border-color:rgba(174,218,235,.62);animation-duration:620ms;animation-iteration-count:1}
+.map-mode-preview--standard::after{animation-delay:180ms}
+.map-mode-preview--enhanced::before,.map-mode-preview--enhanced::after{left:-11px;top:-11px;width:22px;height:22px;border-color:rgba(104,227,255,.9);animation-duration:920ms}
+.map-mode-preview--enhanced::after{animation-delay:230ms}
+.map-mode-preview--presentation::before,.map-mode-preview--presentation::after{left:-15px;top:-15px;width:30px;height:30px;border-width:3px;border-color:rgba(133,240,255,.96);filter:drop-shadow(0 0 12px rgba(86,222,255,.68));animation-duration:1180ms}
+.map-mode-preview--presentation::after{animation-delay:280ms}
+@keyframes map-mode-preview-ring{0%{opacity:.88;transform:scale(.35)}100%{opacity:0;transform:scale(2)}}
 @media (prefers-reduced-motion:reduce){.map-radar,.map-fade-point,.map-mode-preview{display:none!important}}
 
