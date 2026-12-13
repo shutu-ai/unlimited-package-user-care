@@ -63,7 +63,7 @@ function trendPackValue(row: { total: number } & Record<string, any>): number {
 const filteredTotal = computed(() => store.packCounts.total)
 const totalFontSize = computed(() => {
   const chars = filteredTotal.value.toLocaleString().length || 1
-  const chartPx = Math.min(185, Math.max(100, packPanelHeight.value - 45))
+  const chartPx = Math.min(210, Math.max(100, packPanelHeight.value - 45))
   const holePx = (parseInt(packChartMetrics.value.innerRadius) / 100) * chartPx
   return Math.max(11, Math.min(20, Math.floor((holePx * 0.86) / (0.62 * chars))))
 })
