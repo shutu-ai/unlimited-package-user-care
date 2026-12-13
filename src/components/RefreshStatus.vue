@@ -14,6 +14,8 @@ const dataText = computed(() => format(store.demoNow))
     <div class="refresh-stack">
       <div class="refresh-subline">
         <small>Data time <b>{{ dataText }}</b></small>
+      </div>
+      <div class="refresh-subline">
         <label class="animation-mode"><span class="sr-only">Animation mode</span>
           <select :value="animationMode()" @change="store.chooseAnimationMode(($event.target as HTMLSelectElement).value as AnimationMode)">
             <option value="standard">Standard</option>
