@@ -118,24 +118,28 @@ export const useDashboardStore = defineStore('dashboard', () => {
     const areas = allAreas.value.length ? allAreas.value : ['Addis Ababa', 'Oromia']
     const packs: PackType[] = ['MONTHLY', 'DAILY']
     const stamp = Date.now()
-    const demoEvents: FupEventDetail[] = [0, 1].map(index => ({
+    // Keep simulated deltas large enough to be visible on production-scale panels.
+    const totalDelta = Math.min(400, Math.max(48, Math.round((dailySummary.total || 120) * 0.02)))
+    const monthlyDelta = Math.ceil(totalDelta * 0.45)
+    const dailyDelta = totalDelta - monthlyDelta
+    const demoEvents: FupEventDetail[] = Array.from({ length: totalDelta }, (_, index) => ({
       eventId: `DEMO-${stamp}-${index + 1}`,
       msisdn: `DEMO${stamp}${index + 1}`,
       packType: packs[index % packs.length],
-      fupTime: new Date(windowStart.getTime() + (index + 1) * 60_000).toISOString(),
-      homeCell: `DEMO-CELL-${index + 1}`,
+      fupTime: new Date(windowStart.getTime() + ((index % 14) + 1) * 60_000).toISOString(),
+      homeCell: `DEMO-CELL-${(index % 12) + 1}`,
       area: areas[index % Math.min(2, areas.length)],
       region: 'Ethiopia',
-      lon: 38.7 + index * 0.09,
-      lat: 9.0 + index * 0.07,
+      lon: 33 + ((index * 0.37) % 12),
+      lat: 4 + ((index * 0.31) % 10),
     }))
     const demoUsers: FupUserDetail[] = demoEvents.map(event => ({ ...event, myday: day }))
-    for (const event of demoEvents) {
-      activeSummary.total += 1
-      activeSummary[event.packType === 'MONTHLY' ? 'monthly' : 'daily'] += 1
-      dailySummary.total += 1
-      dailySummary[event.packType === 'MONTHLY' ? 'monthly' : 'daily'] += 1
-    }
+    activeSummary.total += totalDelta
+    activeSummary.monthly += monthlyDelta
+    activeSummary.daily += dailyDelta
+    dailySummary.total += totalDelta
+    dailySummary.monthly += monthlyDelta
+    dailySummary.daily += dailyDelta
     dataset.value = {
       dailySummaries,
       summaries15m,

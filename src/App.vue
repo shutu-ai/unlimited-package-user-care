@@ -7,7 +7,7 @@ import DashboardCharts from './components/DashboardCharts.vue'
 import RefreshStatus from './components/RefreshStatus.vue'
 import IconMark from './components/IconMark.vue'
 import { animationEnabled, animationMode } from './animation/config'
-import { triggersBusinessAnimation } from './animation/dataDiff'
+import { isDemoPreview, triggersBusinessAnimation } from './animation/dataDiff'
 
 const store = useDashboardStore()
 const initialLoading = computed(() => store.loading && !store.lastRefresh)
@@ -23,7 +23,7 @@ watch(animationMode, mode => {
 })
 watch(() => store.animationEvent?.id, () => {
   const event = store.animationEvent
-  if (!event || !animationEnabled() || !triggersBusinessAnimation(event.kind)) return
+  if (!event || !animationEnabled() || (!triggersBusinessAnimation(event.kind) && !isDemoPreview(event.kind))) return
   window.clearTimeout(dataPulseTimer)
   dataPulseClass.value = `data-pulse-${animationMode()}`
   dataPulseTimer = window.setTimeout(() => { dataPulseClass.value = '' }, animationMode() === 'presentation' ? 1700 : animationMode() === 'enhanced' ? 1300 : 800)
