@@ -103,10 +103,6 @@
 .delta-down:before{content:"▼";margin-right:3px;font-size:7px}
 .kpi-delta-enter-active,.kpi-delta-leave-active{transition:opacity .22s ease,transform .22s ease}
 .kpi-delta-enter-from,.kpi-delta-leave-to{opacity:0;transform:translateY(-4px)}
-.donut-wrap{position:relative;width:min(185px,100%);min-width:120px;aspect-ratio:1;margin:auto;display:grid;place-items:center}
-.donut-center{position:absolute;inset:0;z-index:2;display:grid;place-content:center;justify-items:center;pointer-events:none;text-align:center;color:#f0f7ff}
-.donut-center small{display:block;margin-bottom:2px;color:#b8cce0;font-size:10px}
-.donut-center strong{line-height:1;font-variant-numeric:tabular-nums;text-shadow:0 0 12px rgba(64,214,255,.22)}
 @media (prefers-reduced-motion:reduce){.refresh-state.is-updated,.metric-card.is-changing::before{animation:none!important;transform:none!important}}
 
 .map-radar{position:relative;width:0;height:0;pointer-events:none;filter:drop-shadow(0 0 8px rgba(255,211,36,.7))}

@@ -8,7 +8,6 @@ import { countForPack, compactDate } from '../domain/format'
 import { animationEnabled, animationLevel } from '../animation/config'
 import ChartView from './ChartView.vue'
 import IconMark from './IconMark.vue'
-import AnimatedNumber from './AnimatedNumber.vue'
 const store = useDashboardStore()
 const types = Object.keys(PACK_LABELS) as PackType[]
 const colors = ['#20a3ff', '#21dfaa', '#ffc932', '#b85cff', '#f34f76']
@@ -23,6 +22,9 @@ const packChartMetrics = computed(() => {
   return {
     innerRadius: `${43 + Math.round(density * 5)}%`,
     outerRadius: `${70 + Math.round(density * 7)}%`,
+    labelSize: Math.round(10 + density * 3),
+    labelTop: `38 - density%`,
+    totalTop: `49 - density%`,
     translateY: '0px'
   }
 })
@@ -68,6 +70,7 @@ const totalFontSize = computed(() => {
 const donutOption = computed<EChartsOption>(() => ({
   ...chartTiming.value,
   tooltip: { trigger: 'item', backgroundColor: 'rgba(3,20,43,.97)', borderColor: '#168fc3', textStyle: { color: '#eaf7ff', fontSize: 11 }, formatter: (p: any) => `${p.name}<br/><b>${p.value.toLocaleString()}</b> · ${p.percent}%` },
+  graphic: [{ type: 'text', left: 'center', top: packChartMetrics.value.labelTop, style: { text: 'Total', fill: '#b8cce0', fontSize: packChartMetrics.value.labelSize, textAlign: 'center' } }, { type: 'text', left: 'center', top: packChartMetrics.value.totalTop, style: { text: filteredTotal.value.toLocaleString(), fill: '#f0f7ff', fontSize: totalFontSize.value, fontWeight: 700, textAlign: 'center' } }],
   series: [{ type: 'pie', radius: [packChartMetrics.value.innerRadius, packChartMetrics.value.outerRadius], center: ['50%', '50%'], avoidLabelOverlap: true, label: { show: false }, labelLine: { show: false }, itemStyle: { borderColor: '#071a36', borderWidth: 2 }, emphasis: { scale: true, scaleSize: 3 }, data: types.map((type, i) => ({ name: PACK_LABELS[type], value: countForPack(store.packCounts, type), packType: type, itemStyle: { color: colors[i] } })) }]
 }))
 const areaRows = computed(() => store.areaCounts.slice(0, store.areaLimit))
@@ -122,10 +125,7 @@ onBeforeUnmount(() => { packPanelObserver?.disconnect(); window.clearTimeout(are
     <section ref="packPanelElement" class="panel chart-panel pack-panel">
       <header class="panel-head chart-head"><h2><IconMark name="pie" />FUP User per PACK Type</h2></header>
       <div class="pack-content">
-        <div class="donut-wrap" :style="{ transform: `translateY(${packChartMetrics.translateY})` }">
-          <ChartView class="donut-chart" :option="donutOption" ariaLabel="FUP users by package type" @click="onDonutClick" />
-          <div class="donut-center" aria-live="polite"><small>Total</small><strong :style="{ fontSize: `${totalFontSize}px` }"><AnimatedNumber :value="filteredTotal" /></strong></div>
-        </div>
+        <ChartView class="donut-chart" :style="{ transform: `translateY(${packChartMetrics.translateY})` }" :option="donutOption" ariaLabel="FUP users by package type" @click="onDonutClick" />
         <div class="pack-legend"><button v-for="(type, i) in types" :key="type" type="button" :class="{ active: store.filter.selectedPackType === type }" @click="store.setLivePack(type)"><i :style="{ background: colors[i] }"></i><span>{{ PACK_LABELS[type] }}</span><b><AnimatedNumber :value="countForPack(store.packCounts, type)" /></b><small>{{ filteredTotal ? ((countForPack(store.packCounts, type) / filteredTotal) * 100).toFixed(1) : '0.0' }}%</small></button></div>
       </div>
     </section>
