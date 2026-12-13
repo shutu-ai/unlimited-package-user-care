@@ -37,7 +37,7 @@ watch([() => props.counts, () => store.animationEvent], ([counts, event]) => {
     return
   }
   lastEventId = event.id
-  const canAnimate = event.kind === 'DATA_CHANGED' || event.kind === 'WINDOW_CHANGED'
+  const canAnimate = event.kind === 'DATA_CHANGED' || event.kind === 'WINDOW_CHANGED' || event.kind === 'DEMO_PREVIEW'
   if (!canAnimate) { previousCounts.value = { ...counts }; return }
   const nextDeltas: Record<string, number> = {}
   const nextChanging: string[] = []

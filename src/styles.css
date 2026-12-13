@@ -123,3 +123,12 @@
 @keyframes data-panel-standard{0%{border-color:#69c4de;box-shadow:0 8px 25px rgba(0,0,0,.13)}45%{border-color:#a5e6f5;box-shadow:0 0 18px rgba(131,216,238,.16)}100%{border-color:#087eac;box-shadow:inset 0 1px 0 rgba(125,219,255,.05),0 8px 25px rgba(0,0,0,.13)}}
 @keyframes data-panel-enhanced{0%{border-color:#30dcff;box-shadow:0 8px 25px rgba(0,0,0,.13)}38%{border-color:#86f0ff;box-shadow:0 0 28px rgba(22,202,250,.24)}100%{border-color:#087eac;box-shadow:inset 0 1px 0 rgba(125,219,255,.05),0 8px 25px rgba(0,0,0,.13)}}
 @keyframes data-panel-presentation{0%{border-color:#5ce8ff;box-shadow:0 8px 25px rgba(0,0,0,.13)}28%{border-color:#cdf9ff;box-shadow:0 0 36px rgba(22,202,250,.32),0 0 24px rgba(255,216,77,.14)}100%{border-color:#087eac;box-shadow:inset 0 1px 0 rgba(125,219,255,.05),0 8px 25px rgba(0,0,0,.13)}}
+
+
+/* Presentation-only demo preview is explicitly labeled and restores real data automatically. */
+.demo-preview-badge{position:fixed;z-index:80;top:94px;right:22px;display:flex;align-items:center;gap:9px;padding:7px 11px;border:1px solid rgba(255,216,77,.58);border-radius:9px;background:rgba(48,31,4,.94);box-shadow:0 12px 34px rgba(0,0,0,.28);pointer-events:none}
+.demo-preview-badge b{color:#ffe082;font-size:11px;letter-spacing:.08em}
+.demo-preview-badge small{color:#ffdfae;font-size:10px}
+.demo-preview-enter-active,.demo-preview-leave-active{transition:opacity .22s ease,transform .22s ease}
+.demo-preview-enter-from,.demo-preview-leave-to{opacity:0;transform:translateY(-6px)}
+@media (max-width:1450px){.demo-preview-badge{top:82px;right:16px}}

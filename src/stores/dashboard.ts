@@ -6,7 +6,7 @@ import { fetchDashboard } from '../api'
 import { compareDatasets, kpiDeltas } from '../animation/dataDiff'
 import { setAnimationMode, type AnimationMode } from '../animation/config'
 import type { RefreshEvent, RefreshKind } from '../animation/types'
-import type { DemoDataset, PackCounts } from '../domain/types'
+import type { DemoDataset, FupEventDetail, FupUserDetail, PackCounts } from '../domain/types'
 import { PACK_LABELS, type DashboardFilter, type PackType } from '../domain/types'
 
 const initialFilter = (): DashboardFilter => ({ selectedDate: null, selectedPackType: null, selectedArea: null, selectedRegion: null, selected15MinWindow: null })
@@ -25,6 +25,9 @@ export const useDashboardStore = defineStore('dashboard', () => {
   const refreshState = ref<RefreshKind>('INITIALIZING' as RefreshKind)
   const animationEvent = ref<RefreshEvent | null>(null)
   let refreshId = 0
+  let demoPreviewTimer = 0
+  let realDataset: DemoDataset | null = null
+  const demoPreview = ref(false)
   const filter = ref<DashboardFilter>(initialFilter())
   const selectedEventId = ref<string | null>(null)
   const selectedPackSource = ref<'today' | 'recent' | null>(null)
@@ -85,8 +88,80 @@ export const useDashboardStore = defineStore('dashboard', () => {
   function clearFilters() { filter.value = initialFilter(); selectedEventId.value = null }
   function chooseAnimationMode(mode: AnimationMode) { setAnimationMode(mode) }
 
+  function publishDemoEvent(changes: RefreshEvent['changes']) {
+    refreshId += 1
+    refreshState.value = 'DEMO_PREVIEW'
+    animationEvent.value = {
+      id: refreshId,
+      kind: 'DEMO_PREVIEW',
+      changes,
+      kpiChanges: {
+        today: kpiDeltas(countSnapshot(selectedSummary.value), countSnapshot(selectedSummary.value)),
+        recent: kpiDeltas(countSnapshot(liveSummary.value), countSnapshot(liveSummary.value)),
+      },
+      occurredAt: Date.now(),
+    }
+  }
+
+  function startDemoPreview() {
+    if (demoPreview.value || !dataset.value.events.length || !dataset.value.users.length) return
+    realDataset = dataset.value
+    const latest = realDataset.summaries15m.at(-1)
+    if (!latest) return
+    const windowStart = new Date(latest.windowStart)
+    const day = latest.windowStart.slice(0, 10)
+    const dailySummaries = realDataset.dailySummaries.map(row => ({ ...row }))
+    const summaries15m = realDataset.summaries15m.map(row => ({ ...row }))
+    const activeSummary = summaries15m.at(-1)
+    const dailySummary = dailySummaries.find(row => row.myday === day) ?? dailySummaries.at(-1)
+    if (!activeSummary || !dailySummary) return
+    const areas = allAreas.value.length ? allAreas.value : ['Addis Ababa', 'Oromia']
+    const packs: PackType[] = ['MONTHLY', 'DAILY']
+    const stamp = Date.now()
+    const demoEvents: FupEventDetail[] = [0, 1].map(index => ({
+      eventId: `DEMO-${stamp}-${index + 1}`,
+      msisdn: `DEMO${stamp}${index + 1}`,
+      packType: packs[index % packs.length],
+      fupTime: new Date(windowStart.getTime() + (index + 1) * 60_000).toISOString(),
+      homeCell: `DEMO-CELL-${index + 1}`,
+      area: areas[index % Math.min(2, areas.length)],
+      region: 'Ethiopia',
+      lon: 38.7 + index * 0.09,
+      lat: 9.0 + index * 0.07,
+    }))
+    const demoUsers: FupUserDetail[] = demoEvents.map(event => ({ ...event, myday: day }))
+    for (const event of demoEvents) {
+      activeSummary.total += 1
+      activeSummary[event.packType === 'MONTHLY' ? 'monthly' : 'daily'] += 1
+      dailySummary.total += 1
+      dailySummary[event.packType === 'MONTHLY' ? 'monthly' : 'daily'] += 1
+    }
+    dataset.value = {
+      dailySummaries,
+      summaries15m,
+      users: [...realDataset.users, ...demoUsers],
+      events: [...realDataset.events, ...demoEvents],
+    }
+    demoPreview.value = true
+    publishDemoEvent({ added: demoEvents, removed: [], updated: [], kind: 'DEMO_PREVIEW', dailyChanged: true, recentChanged: true, areasChanged: true, changedAreas: [...new Set(demoEvents.map(event => event.area))], windowChanged: false })
+    demoPreviewTimer = window.setTimeout(stopDemoPreview, 4200)
+  }
+
+  function stopDemoPreview() {
+    window.clearTimeout(demoPreviewTimer)
+    demoPreviewTimer = 0
+    if (!demoPreview.value) return
+    demoPreview.value = false
+    if (!realDataset) return
+    const demoIds = new Set(dataset.value.events.filter(event => event.eventId.startsWith('DEMO-')).map(event => event.eventId))
+    const removed = dataset.value.events.filter(event => demoIds.has(event.eventId))
+    dataset.value = realDataset
+    realDataset = null
+    publishDemoEvent({ added: [], removed, updated: [], kind: 'DEMO_PREVIEW', dailyChanged: true, recentChanged: true, areasChanged: true, changedAreas: [...new Set(removed.map(event => event.area))], windowChanged: false })
+  }
+
   async function refresh() {
-    if (loading.value) return
+    if (loading.value || demoPreview.value) return
     loading.value = true
     const before = dataset.value
     const beforeToday = countSnapshot(selectedSummary.value)
@@ -140,7 +215,7 @@ export const useDashboardStore = defineStore('dashboard', () => {
 
   return { dataset, demoNow, lastRefresh, lastApiAt, nextRefreshAt, autoRefresh, loading, loadError, refreshState, animationEvent, filter, selectedEventId, displayPackType, trendDays, areaLimit, allAreas,
     selectedDate, selectedSummary, liveSummary, filteredUsers, filteredEvents, packCounts, areaCounts, trend, activeFilterCount,
-    todaySelectedPack, liveSelectedPack, selectedPackSource, setTodayPack, setLivePack, setArea, setDate, setRegion, clearFilters, refresh, chooseAnimationMode }
+    todaySelectedPack, liveSelectedPack, selectedPackSource, setTodayPack, setLivePack, setArea, setDate, setRegion, clearFilters, refresh, chooseAnimationMode, demoPreview, startDemoPreview, stopDemoPreview }
 })
 
 export { PACK_LABELS }

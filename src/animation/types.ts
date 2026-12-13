@@ -12,6 +12,7 @@ export type RefreshKind =
   | 'WAITING'
   | 'SYNCING'
   | 'PAUSED'
+  | 'DEMO_PREVIEW'
 
 export interface EventChanges {
   added: FupEventDetail[]

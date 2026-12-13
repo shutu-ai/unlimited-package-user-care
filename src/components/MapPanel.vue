@@ -168,7 +168,7 @@ function syncEventSource() {
   if (source) source.setData(eventGeoJson())
   const visibleIds = new Set(mapEvents.value.slice(-220).filter(e => Number.isFinite(e.lon) && Number.isFinite(e.lat)).map(e => e.eventId))
   const event = store.animationEvent
-  if (event && event.id !== lastAnimatedEventId && event.kind === 'DATA_CHANGED') {
+  if (event && event.id !== lastAnimatedEventId && (event.kind === 'DATA_CHANGED' || event.kind === 'DEMO_PREVIEW')) {
     lastAnimatedEventId = event.id
     queueRadarEvents(event.changes.added.filter(row => visibleIds.has(row.eventId) && !displayedEventIds.has(row.eventId)))
     queueFadeEvents(event.changes.removed.filter(row => displayedEventIds.has(row.eventId)))

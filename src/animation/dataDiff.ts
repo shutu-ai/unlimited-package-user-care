@@ -64,3 +64,7 @@ export function compareDatasets(before: DemoDataset = emptyDataset, after: DemoD
 export function triggersBusinessAnimation(kind: RefreshKind) {
   return kind === 'DATA_CHANGED' || kind === 'WINDOW_CHANGED'
 }
+
+export function isDemoPreview(kind: RefreshKind) {
+  return kind === 'DEMO_PREVIEW'
+}

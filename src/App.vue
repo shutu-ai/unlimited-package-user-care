@@ -17,6 +17,10 @@ let dataPulseTimer = 0
 function refreshIfDue() {
   if (Date.now() >= store.nextRefreshAt && store.autoRefresh && !store.loading) void store.refresh()
 }
+watch(animationMode, mode => {
+  if (mode === 'presentation' && animationEnabled()) void store.startDemoPreview()
+  else store.stopDemoPreview()
+})
 watch(() => store.animationEvent?.id, () => {
   const event = store.animationEvent
   if (!event || !animationEnabled() || !triggersBusinessAnimation(event.kind)) return
@@ -68,6 +72,11 @@ onBeforeUnmount(() => {
       <button v-if="store.filter.selectedRegion" class="filter-tag" @click="store.setRegion(null)">Region: {{ store.filter.selectedRegion }}<span>×</span></button>
       <button class="clear-filters" @click="store.clearFilters()">Clear All</button>
     </section>
+    <Transition name="demo-preview">
+      <div v-if="store.demoPreview" class="demo-preview-badge" role="status" aria-live="polite">
+        <b>DEMO PREVIEW</b><small>Simulated values · restoring real data</small>
+      </div>
+    </Transition>
     <div class="workspace"><MapPanel /><DashboardCharts /></div>
   </main>
 </template>
