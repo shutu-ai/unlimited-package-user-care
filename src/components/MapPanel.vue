@@ -124,25 +124,6 @@ function scheduleRemoval(marker: maplibregl.Marker, delay: number) {
   transientTimers.add(timer)
 }
 
-function queueModePreview(events: FupEventDetail[], mode: ReturnType<typeof animationMode>) {
-  const level = animationLevel()
-  const instance = map.value
-  if (!animationEnabled() || !instance || !events.length) return
-  const limit = level >= 3 ? 10 : level === 2 ? 8 : 4
-  const validRows = events.filter(row => Number.isFinite(row.lon) && Number.isFinite(row.lat))
-  const step = Math.max(1, Math.ceil(validRows.length / limit))
-  const duration = level >= 3 ? 3000 : level === 2 ? 2400 : 1000
-  for (let index = 0; index < validRows.length && transientMarkers.length < limit * 2; index += step) {
-    const event = validRows[index]
-    const element = document.createElement('div')
-    element.className = `map-mode-preview map-mode-preview--${mode}`
-    element.setAttribute('aria-hidden', 'true')
-    const marker = new maplibregl.Marker({ element, anchor: 'center' }).setLngLat([event.lon as number, event.lat as number]).addTo(instance)
-    transientMarkers.push(marker)
-    scheduleRemoval(marker, duration)
-  }
-}
-
 function queueRadarEvents(events: FupEventDetail[]) {
   const level = animationLevel()
   const limit = level >= 3 ? 14 : 10
@@ -366,8 +347,6 @@ watch(() => store.animationEvent?.id, syncEventSource)
 watch(animationMode, mode => {
   if (typeof document !== 'undefined' && document.hidden) { clearTransientAnimations(); return }
   clearTransientAnimations()
-  const previewEvents = mapEvents.value.slice(-220)
-  queueModePreview(previewEvents, mode)
   if (mode === 'standard') return
   const event = store.animationEvent
   if (!event || (!event.changes.added.length && !event.changes.removed.length)) return

@@ -7,20 +7,22 @@ import DashboardCharts from './components/DashboardCharts.vue'
 import RefreshStatus from './components/RefreshStatus.vue'
 import IconMark from './components/IconMark.vue'
 import { animationEnabled, animationMode } from './animation/config'
+import { triggersBusinessAnimation } from './animation/dataDiff'
 
 const store = useDashboardStore()
 const initialLoading = computed(() => store.loading && !store.lastRefresh)
-const modePreviewClass = ref('')
+const dataPulseClass = ref('')
 let timer: number | undefined
-let modePreviewTimer = 0
+let dataPulseTimer = 0
 function refreshIfDue() {
   if (Date.now() >= store.nextRefreshAt && store.autoRefresh && !store.loading) void store.refresh()
 }
-watch(animationMode, mode => {
-  if (!animationEnabled()) return
-  window.clearTimeout(modePreviewTimer)
-  modePreviewClass.value = `mode-preview-${mode}`
-  modePreviewTimer = window.setTimeout(() => { modePreviewClass.value = '' }, mode === 'presentation' ? 1700 : mode === 'enhanced' ? 1300 : 800)
+watch(() => store.animationEvent?.id, () => {
+  const event = store.animationEvent
+  if (!event || !animationEnabled() || !triggersBusinessAnimation(event.kind)) return
+  window.clearTimeout(dataPulseTimer)
+  dataPulseClass.value = `data-pulse-${animationMode()}`
+  dataPulseTimer = window.setTimeout(() => { dataPulseClass.value = '' }, animationMode() === 'presentation' ? 1700 : animationMode() === 'enhanced' ? 1300 : 800)
 })
 function handleVisibility() {
   if (document.hidden) return
@@ -33,12 +35,12 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   window.clearInterval(timer)
-  window.clearTimeout(modePreviewTimer)
+  window.clearTimeout(dataPulseTimer)
   document.removeEventListener('visibilitychange', handleVisibility)
 })
 </script>
 <template>
-  <main class="dashboard-shell" :class="modePreviewClass">
+  <main class="dashboard-shell" :class="dataPulseClass">
     <div v-if="initialLoading" class="dashboard-loading" role="status" aria-live="polite">
       <div class="dashboard-loading__card">
         <span class="dashboard-loading__ring" aria-hidden="true"></span>
