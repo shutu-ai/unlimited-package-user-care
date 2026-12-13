@@ -5,15 +5,15 @@ export type AnimationMode = 'standard' | 'enhanced' | 'presentation'
 const STORAGE_KEY = 'fup-dashboard-animation-mode'
 
 const state = reactive({
-  mode: (typeof localStorage === 'undefined' ? 'enhanced' : readStoredMode()) as AnimationMode,
+  mode: (typeof localStorage === 'undefined' ? 'presentation' : readStoredMode()) as AnimationMode,
 })
 
 function readStoredMode(): AnimationMode {
   try {
     const value = localStorage.getItem(STORAGE_KEY)
-    return value === 'standard' || value === 'presentation' ? value : 'enhanced'
+    return value === 'standard' || value === 'enhanced' ? value : 'presentation'
   } catch {
-    return 'enhanced'
+    return 'presentation'
   }
 }
 
