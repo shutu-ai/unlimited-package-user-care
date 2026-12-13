@@ -1,14 +1,11 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed } from 'vue'
 import { useDashboardStore } from '../stores/dashboard'
 import { animationMode, type AnimationMode } from '../animation/config'
 import IconMark from './IconMark.vue'
 const store = useDashboardStore()
-const remainingSeconds = ref(60)
-let timer: number | undefined
 const eat = new Intl.DateTimeFormat('en-US', { timeZone: 'Africa/Addis_Ababa', month: 'short', day: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
 const format = (value: Date | null) => value ? eat.format(value).replace(',', '') : '--'
-const syncText = computed(() => format(store.lastApiAt))
 const dataText = computed(() => format(store.demoNow))
 const stateLabel = computed(() => {
   if (store.loading) return 'SYNCHRONIZING'
@@ -34,12 +31,6 @@ const statusDetail = computed(() => {
   if (store.refreshState === 'REFRESH_FAILED') return 'Showing last successful data'
   return store.filter.selectedDate ? 'Historical view' : 'Monitoring current window'
 })
-function updateCountdown() {
-  remainingSeconds.value = Math.max(0, Math.ceil((store.nextRefreshAt - Date.now()) / 1000))
-}
-onMounted(() => { timer = window.setInterval(updateCountdown, 1000); updateCountdown() })
-onBeforeUnmount(() => window.clearInterval(timer))
-watch(() => store.nextRefreshAt, updateCountdown)
 </script>
 <template>
   <div class="refresh-meta">
@@ -47,11 +38,7 @@ watch(() => store.nextRefreshAt, updateCountdown)
     <div class="refresh-stack">
       <span class="refresh-state" :class="stateClass" role="status" aria-live="polite"><i aria-hidden="true"></i>{{ stateLabel }}<b>{{ statusDetail }}</b></span>
       <div class="refresh-subline">
-        <small>Last Sync <b>{{ syncText }}</b></small>
-        <small>Next <b>{{ remainingSeconds }}s</b></small>
-      </div>
-      <div class="refresh-subline">
-        <small>Data As Of <b>{{ dataText }}</b></small>
+        <small>Data time <b>{{ dataText }}</b></small>
         <label class="animation-mode"><span class="sr-only">Animation mode</span>
           <select :value="animationMode()" @change="store.chooseAnimationMode(($event.target as HTMLSelectElement).value as AnimationMode)">
             <option value="standard">Standard</option>
