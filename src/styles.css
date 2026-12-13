@@ -112,4 +112,14 @@
 .map-fade-point{width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;background:#ffd900;border:2px solid #fff5a3;box-shadow:0 0 12px rgba(255,212,0,.72);animation:map-point-fade 480ms ease-out forwards;pointer-events:none}
 @keyframes map-radar-pulse{0%{opacity:.82;transform:scale(.44)}100%{opacity:0;transform:scale(1.8)}}
 @keyframes map-point-fade{0%{opacity:.98;transform:scale(1)}100%{opacity:0;transform:scale(.78)}}
-@media (prefers-reduced-motion:reduce){.map-radar,.map-fade-point{display:none!important}}
+.map-mode-preview{position:relative;width:0;height:0;pointer-events:none}
+.map-mode-preview::before{content:"";position:absolute;left:-10px;top:-10px;width:20px;height:20px;border:2px solid rgba(86,222,255,.92);border-radius:50%;opacity:0;animation:map-mode-preview-ring 780ms cubic-bezier(.2,.7,.3,1) 1;pointer-events:none}
+.map-mode-preview::after{content:"";position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:rgba(148,238,255,.9);box-shadow:0 0 10px rgba(86,222,255,.72);opacity:0;animation:map-mode-preview-dot 780ms ease-out forwards;pointer-events:none}
+.map-mode-preview--standard::before{border-color:rgba(151,211,231,.72);animation-duration:560ms}
+.map-mode-preview--standard::after{animation-duration:560ms;background:rgba(205,232,241,.72);box-shadow:0 0 7px rgba(151,211,231,.45)}
+.map-mode-preview--presentation::before{left:-14px;top:-14px;width:28px;height:28px;border-width:3px;border-color:rgba(133,240,255,.95);filter:drop-shadow(0 0 12px rgba(86,222,255,.68));animation-duration:1150ms}
+.map-mode-preview--presentation::after{width:10px;height:10px;left:-5px;top:-5px;animation-duration:1150ms;background:rgba(198,247,255,.95)}
+@keyframes map-mode-preview-ring{0%{opacity:.82;transform:scale(.4)}100%{opacity:0;transform:scale(1.9)}}
+@keyframes map-mode-preview-dot{0%{opacity:.95;transform:scale(.5)}55%{opacity:.7;transform:scale(1.15)}100%{opacity:0;transform:scale(.65)}}
+@media (prefers-reduced-motion:reduce){.map-radar,.map-fade-point,.map-mode-preview{display:none!important}}
+
