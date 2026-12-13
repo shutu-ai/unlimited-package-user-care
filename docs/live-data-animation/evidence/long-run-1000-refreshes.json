@@ -1,0 +1,19 @@
+{
+  "refreshes": 1000,
+  "unchanged": 1000,
+  "changed": 0,
+  "durationMs": 105394,
+  "memoryStart": 31200000,
+  "memoryAfter1000": 31200000,
+  "memoryEnd": 31200000,
+  "batch": {
+    "kind": "DATA_CHANGED",
+    "added": 100,
+    "dataset": 108,
+    "radarActive": 10,
+    "mapFeatures": 57,
+    "radarAfter": 0
+  },
+  "fps": 60,
+  "consoleErrors": []
+}

@@ -1,0 +1,14 @@
+{
+  "state": {
+    "kind": "DATA_CHANGED",
+    "removed": 8,
+    "recentDelta": {
+      "key": "total",
+      "from": 16,
+      "to": 8,
+      "delta": -8
+    }
+  },
+  "chip": "-8",
+  "errors": []
+}

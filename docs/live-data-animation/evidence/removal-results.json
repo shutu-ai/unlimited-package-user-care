@@ -1,0 +1,13 @@
+{
+  "removed": {
+    "kind": "DATA_CHANGED",
+    "removed": [
+      "f10",
+      "f11"
+    ],
+    "recentTotal": 10
+  },
+  "fading": 2,
+  "fadeAfter": 0,
+  "errors": []
+}
