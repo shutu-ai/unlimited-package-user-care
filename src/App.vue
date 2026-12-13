@@ -1,18 +1,27 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useDashboardStore } from './stores/dashboard'
 import KpiRow from './components/KpiRow.vue'
 import MapPanel from './components/MapPanel.vue'
 import DashboardCharts from './components/DashboardCharts.vue'
 import RefreshStatus from './components/RefreshStatus.vue'
 import IconMark from './components/IconMark.vue'
+import { animationEnabled, animationMode } from './animation/config'
 
 const store = useDashboardStore()
 const initialLoading = computed(() => store.loading && !store.lastRefresh)
+const modePreviewClass = ref('')
 let timer: number | undefined
+let modePreviewTimer = 0
 function refreshIfDue() {
   if (Date.now() >= store.nextRefreshAt && store.autoRefresh && !store.loading) void store.refresh()
 }
+watch(animationMode, mode => {
+  if (!animationEnabled()) return
+  window.clearTimeout(modePreviewTimer)
+  modePreviewClass.value = `mode-preview-${mode}`
+  modePreviewTimer = window.setTimeout(() => { modePreviewClass.value = '' }, mode === 'presentation' ? 1700 : mode === 'enhanced' ? 1300 : 800)
+})
 function handleVisibility() {
   if (document.hidden) return
   // Catch up immediately, but never replay animations queued while hidden.
@@ -24,11 +33,12 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   window.clearInterval(timer)
+  window.clearTimeout(modePreviewTimer)
   document.removeEventListener('visibilitychange', handleVisibility)
 })
 </script>
 <template>
-  <main class="dashboard-shell">
+  <main class="dashboard-shell" :class="modePreviewClass">
     <div v-if="initialLoading" class="dashboard-loading" role="status" aria-live="polite">
       <div class="dashboard-loading__card">
         <span class="dashboard-loading__ring" aria-hidden="true"></span>
