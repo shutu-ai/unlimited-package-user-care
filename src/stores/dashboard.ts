@@ -11,6 +11,7 @@ import { PACK_LABELS, type DashboardFilter, type PackType } from '../domain/type
 
 const initialFilter = (): DashboardFilter => ({ selectedDate: null, selectedPackType: null, selectedArea: null, selectedRegion: null, selected15MinWindow: null })
 const emptyDataset: DemoDataset = { dailySummaries: [], summaries15m: [], users: [], events: [] }
+type DemoPreviewDelta = { packs: Partial<Record<PackType, number>>; areas: Record<string, number> }
 const countSnapshot = (row: PackCounts): Record<string, number> => ({ ...row })
 
 export const useDashboardStore = defineStore('dashboard', () => {
@@ -29,6 +30,7 @@ export const useDashboardStore = defineStore('dashboard', () => {
   let realDataset: DemoDataset | null = null
   const demoPreview = ref(false)
   const demoPreviewMode = ref<AnimationMode | null>(null)
+  const demoPreviewDelta = ref<DemoPreviewDelta | null>(null)
   const filter = ref<DashboardFilter>(initialFilter())
   const selectedEventId = ref<string | null>(null)
   const selectedPackSource = ref<'today' | 'recent' | null>(null)
@@ -59,12 +61,20 @@ export const useDashboardStore = defineStore('dashboard', () => {
   const packCounts = computed(() => {
     const result = emptyCounts()
     filterUsers(dataset.value.users, { ...filter.value, selectedPackType: null }).forEach(row => addPack(result, row.packType))
+    if (demoPreview.value && demoPreviewDelta.value) {
+      for (const [packType, count] of Object.entries(demoPreviewDelta.value.packs)) {
+        if (count) addPack(result, packType as PackType, count)
+      }
+    }
     return result
   })
   const areaPackFilter = computed(() => selectedPackSource.value === 'today' ? filter.value.selectedPackType : null)
   const areaCounts = computed(() => {
     const counts = new Map<string, number>()
     for (const row of filterUsers(dataset.value.users, { ...filter.value, selectedPackType: areaPackFilter.value })) counts.set(row.area, (counts.get(row.area) ?? 0) + 1)
+    if (demoPreview.value && demoPreviewDelta.value) {
+      for (const [area, count] of Object.entries(demoPreviewDelta.value.areas)) counts.set(area, (counts.get(area) ?? 0) + count)
+    }
     return [...counts.entries()].map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value)
   })
   const trend = computed(() => dataset.value.dailySummaries.slice(-trendDays.value))
@@ -117,34 +127,68 @@ export const useDashboardStore = defineStore('dashboard', () => {
     const activeSummary = summaries15m.at(-1)
     const dailySummary = dailySummaries.find(row => row.myday === day) ?? dailySummaries.at(-1)
     if (!activeSummary || !dailySummary) return
-    const areas = allAreas.value.length ? allAreas.value : ['Addis Ababa', 'Oromia']
-    const packs: PackType[] = ['MONTHLY', 'DAILY']
-    const stamp = Date.now()
-    // Enhanced stays lighter; Presentation is the full demonstration scale.
     const presentation = mode === 'presentation'
-    const totalDelta = presentation
-      ? Math.min(400, Math.max(48, Math.round((dailySummary.total || 120) * 0.02)))
-      : Math.min(160, Math.max(24, Math.round((dailySummary.total || 120) * 0.008)))
-    const monthlyDelta = Math.ceil(totalDelta * 0.45)
-    const dailyDelta = totalDelta - monthlyDelta
-    const demoEvents: FupEventDetail[] = Array.from({ length: totalDelta }, (_, index) => ({
-      eventId: `DEMO-${stamp}-${index + 1}`,
-      msisdn: `DEMO${stamp}${index + 1}`,
-      packType: packs[index % packs.length],
-      fupTime: new Date(windowStart.getTime() + ((index % 14) + 1) * 60_000).toISOString(),
-      homeCell: `DEMO-CELL-${(index % 12) + 1}`,
-      area: areas[index % Math.min(2, areas.length)],
-      region: 'Ethiopia',
-      lon: 33 + ((index * 0.37) % 12),
-      lat: 4 + ((index * 0.31) % 10),
-    }))
+
+    // Keep only a small, plausible number of points on the map. Aggregate
+    // demo deltas are display overlays so KPI/chart changes remain visible.
+    const mapEventCount = presentation ? 14 : 8
+    const targetAreaRows = areaCounts.value
+      .filter(row => row.name !== 'Unknown Area')
+      .slice(0, 2)
+    const targetAreas = (targetAreaRows.length ? targetAreaRows.map(row => row.name) : ['Addis Ababa', 'Oromia'])
+    const coordinatesByArea = new Map<string, [number, number]>()
+    for (const event of realDataset.events) {
+      if (!Number.isFinite(event.lon) || !Number.isFinite(event.lat) || coordinatesByArea.has(event.area)) continue
+      coordinatesByArea.set(event.area, [event.lon as number, event.lat as number])
+    }
+    const stamp = Date.now()
+    const demoEvents: FupEventDetail[] = Array.from({ length: mapEventCount }, (_, index) => {
+      const area = targetAreas[index % targetAreas.length]
+      const base = coordinatesByArea.get(area) ?? [38.7, 9.0]
+      const angle = (index / mapEventCount) * Math.PI * 2
+      const distance = 0.03 + (index % 3) * 0.012
+      return {
+        eventId: `DEMO-${stamp}-${index + 1}`,
+        msisdn: `DEMO${stamp}${index + 1}`,
+        packType: index % 2 ? 'DAILY' : 'MONTHLY',
+        fupTime: new Date(windowStart.getTime() + ((index % 14) + 1) * 60_000).toISOString(),
+        homeCell: `DEMO-CELL-${(index % 12) + 1}`,
+        area,
+        region: 'Ethiopia',
+        lon: base[0] + Math.cos(angle) * distance,
+        lat: base[1] + Math.sin(angle) * distance * 0.82,
+      }
+    })
     const demoUsers: FupUserDetail[] = demoEvents.map(event => ({ ...event, myday: day }))
-    activeSummary.total += totalDelta
+
+    const summaryDelta = presentation
+      ? Math.min(400, Math.max(48, Math.round((dailySummary.total || 120) * 0.015)))
+      : Math.min(160, Math.max(24, Math.round((dailySummary.total || 120) * 0.006)))
+    const monthlyDelta = Math.ceil(summaryDelta * 0.45)
+    const dailyDelta = summaryDelta - monthlyDelta
+    activeSummary.total += summaryDelta
     activeSummary.monthly += monthlyDelta
     activeSummary.daily += dailyDelta
-    dailySummary.total += totalDelta
+    dailySummary.total += summaryDelta
     dailySummary.monthly += monthlyDelta
     dailySummary.daily += dailyDelta
+
+    const basePackCounts = packCounts.value
+    const packScale = presentation ? 0.05 : 0.025
+    const demoDelta: DemoPreviewDelta = {
+      packs: {
+        MONTHLY: Math.max(16, Math.round(basePackCounts.monthly * packScale)),
+        DAILY: Math.max(24, Math.round(basePackCounts.daily * packScale)),
+      },
+      areas: {},
+    }
+    for (const row of targetAreaRows) {
+      demoDelta.areas[row.name] = presentation
+        ? Math.max(50, Math.round(row.value * 0.05))
+        : Math.max(20, Math.round(row.value * 0.03))
+    }
+    demoPreviewDelta.value = demoDelta
+
     dataset.value = {
       dailySummaries,
       summaries15m,
@@ -157,12 +201,13 @@ export const useDashboardStore = defineStore('dashboard', () => {
     demoPreviewTimer = window.setTimeout(stopDemoPreview, presentation ? 4200 : 2900)
   }
 
-  function stopDemoPreview() {
+    function stopDemoPreview() {
     window.clearTimeout(demoPreviewTimer)
     demoPreviewTimer = 0
     if (!demoPreview.value) return
     demoPreview.value = false
     demoPreviewMode.value = null
+    demoPreviewDelta.value = null
     if (!realDataset) return
     const demoIds = new Set(dataset.value.events.filter(event => event.eventId.startsWith('DEMO-')).map(event => event.eventId))
     const removed = dataset.value.events.filter(event => demoIds.has(event.eventId))
