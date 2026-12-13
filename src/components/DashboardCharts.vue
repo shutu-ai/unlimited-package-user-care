@@ -20,8 +20,8 @@ const packChartMetrics = computed(() => {
   const contentHeight = Math.max(100, packPanelHeight.value - 45)
   const density = Math.min(1, Math.max(0, (contentHeight - 100) / 105))
   return {
-    innerRadius: `${43 + Math.round(density * 5)}%`,
-    outerRadius: `${70 + Math.round(density * 7)}%`,
+    innerRadius: `${55 + Math.round(density * 5)}%`,
+    outerRadius: `${85 + Math.round(density * 5)}%`,
     labelSize: Math.round(10 + density * 3),
     labelTop: `38 - density%`,
     totalTop: `49 - density%`,
