@@ -28,6 +28,7 @@ export const useDashboardStore = defineStore('dashboard', () => {
   let demoPreviewTimer = 0
   let realDataset: DemoDataset | null = null
   const demoPreview = ref(false)
+  const demoPreviewMode = ref<AnimationMode | null>(null)
   const filter = ref<DashboardFilter>(initialFilter())
   const selectedEventId = ref<string | null>(null)
   const selectedPackSource = ref<'today' | 'recent' | null>(null)
@@ -103,8 +104,9 @@ export const useDashboardStore = defineStore('dashboard', () => {
     }
   }
 
-  function startDemoPreview() {
-    if (demoPreview.value || !dataset.value.events.length || !dataset.value.users.length) return
+  function startDemoPreview(mode: AnimationMode = 'presentation') {
+    if (!dataset.value.events.length || !dataset.value.users.length) return
+    if (demoPreview.value) stopDemoPreview()
     realDataset = dataset.value
     const latest = realDataset.summaries15m.at(-1)
     if (!latest) return
@@ -118,8 +120,11 @@ export const useDashboardStore = defineStore('dashboard', () => {
     const areas = allAreas.value.length ? allAreas.value : ['Addis Ababa', 'Oromia']
     const packs: PackType[] = ['MONTHLY', 'DAILY']
     const stamp = Date.now()
-    // Keep simulated deltas large enough to be visible on production-scale panels.
-    const totalDelta = Math.min(400, Math.max(48, Math.round((dailySummary.total || 120) * 0.02)))
+    // Enhanced stays lighter; Presentation is the full demonstration scale.
+    const presentation = mode === 'presentation'
+    const totalDelta = presentation
+      ? Math.min(400, Math.max(48, Math.round((dailySummary.total || 120) * 0.02)))
+      : Math.min(160, Math.max(24, Math.round((dailySummary.total || 120) * 0.008)))
     const monthlyDelta = Math.ceil(totalDelta * 0.45)
     const dailyDelta = totalDelta - monthlyDelta
     const demoEvents: FupEventDetail[] = Array.from({ length: totalDelta }, (_, index) => ({
@@ -147,8 +152,9 @@ export const useDashboardStore = defineStore('dashboard', () => {
       events: [...realDataset.events, ...demoEvents],
     }
     demoPreview.value = true
+    demoPreviewMode.value = mode
     publishDemoEvent({ added: demoEvents, removed: [], updated: [], kind: 'DEMO_PREVIEW', dailyChanged: true, recentChanged: true, areasChanged: true, changedAreas: [...new Set(demoEvents.map(event => event.area))], windowChanged: false })
-    demoPreviewTimer = window.setTimeout(stopDemoPreview, 4200)
+    demoPreviewTimer = window.setTimeout(stopDemoPreview, presentation ? 4200 : 2900)
   }
 
   function stopDemoPreview() {
@@ -156,6 +162,7 @@ export const useDashboardStore = defineStore('dashboard', () => {
     demoPreviewTimer = 0
     if (!demoPreview.value) return
     demoPreview.value = false
+    demoPreviewMode.value = null
     if (!realDataset) return
     const demoIds = new Set(dataset.value.events.filter(event => event.eventId.startsWith('DEMO-')).map(event => event.eventId))
     const removed = dataset.value.events.filter(event => demoIds.has(event.eventId))
@@ -219,7 +226,7 @@ export const useDashboardStore = defineStore('dashboard', () => {
 
   return { dataset, demoNow, lastRefresh, lastApiAt, nextRefreshAt, autoRefresh, loading, loadError, refreshState, animationEvent, filter, selectedEventId, displayPackType, trendDays, areaLimit, allAreas,
     selectedDate, selectedSummary, liveSummary, filteredUsers, filteredEvents, packCounts, areaCounts, trend, activeFilterCount,
-    todaySelectedPack, liveSelectedPack, selectedPackSource, setTodayPack, setLivePack, setArea, setDate, setRegion, clearFilters, refresh, chooseAnimationMode, demoPreview, startDemoPreview, stopDemoPreview }
+    todaySelectedPack, liveSelectedPack, selectedPackSource, setTodayPack, setLivePack, setArea, setDate, setRegion, clearFilters, refresh, chooseAnimationMode, demoPreview, demoPreviewMode, startDemoPreview, stopDemoPreview }
 })
 
 export { PACK_LABELS }

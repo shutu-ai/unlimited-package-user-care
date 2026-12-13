@@ -18,7 +18,8 @@ function refreshIfDue() {
   if (Date.now() >= store.nextRefreshAt && store.autoRefresh && !store.loading) void store.refresh()
 }
 watch(animationMode, mode => {
-  if (mode === 'presentation' && animationEnabled()) void store.startDemoPreview()
+  const demoMode = mode === 'presentation' || mode === 'enhanced'
+  if (demoMode && animationEnabled()) void store.startDemoPreview(mode)
   else store.stopDemoPreview()
 })
 watch(() => store.animationEvent?.id, () => {
@@ -74,7 +75,7 @@ onBeforeUnmount(() => {
     </section>
     <Transition name="demo-preview">
       <div v-if="store.demoPreview" class="demo-preview-badge" role="status" aria-live="polite">
-        <b>DEMO PREVIEW</b><small>Simulated values · restoring real data</small>
+        <b>{{ store.demoPreviewMode === 'enhanced' ? 'ENHANCED PREVIEW' : 'DEMO PREVIEW' }}</b><small>Simulated values · restoring real data</small>
       </div>
     </Transition>
     <div class="workspace"><MapPanel /><DashboardCharts /></div>
